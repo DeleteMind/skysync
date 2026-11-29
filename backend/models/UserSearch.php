@@ -21,7 +21,7 @@ class UserSearch extends User
     {
         return [
             [['id', 'status', 'created_at', 'updated_at'], 'integer'],
-            [['username', 'auth_key', 'password_hash', 'password_reset_token', 'email', 'verification_token', 'role_name', 'role'], 'safe'],
+            [['username', 'auth_key', 'password_hash', 'password_reset_token', 'email', 'verification_token', 'role_name'], 'safe'],
         ];
     }
 
@@ -44,16 +44,19 @@ class UserSearch extends User
      */
     public function search($params, $formName = null)
     {
-        //Exclui todos os utilizadores que tiverem o status deleted
-        $query = User::find()->where(['!=', 'user.status', User::STATUS_DELETED]);
-
+        // Junta a tabela auth_assignment (relação getAssignments() do User.php)
+        // e exclui os utilizadores com status deleted
+        $query = User::find()
+            ->joinWith('assignments')
+            ->where(['!=', 'user.status', User::STATUS_DELETED]);
         // add conditions that should always apply here
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
         ]);
 
-        // permitir ordenar pela role (coluna da tabela bilhete) fica a azul clicável
+        // Permite ordenar pelo cargo (coluna item_name da tabela auth_assignment)
+        // role_name é o 'attribute' da coluna "Cargos" no index
         $dataProvider->sort->attributes['role_name'] = // role_name que aparece no index
             [
                 'asc' => ['auth_assignment.item_name' => SORT_ASC],
@@ -68,18 +71,16 @@ class UserSearch extends User
             return $dataProvider;
         }
 
-        // Usamos a relação mapeada previamento no User.php
-        $query->joinWith('assignments');
-        $query->andFilterWhere([
-            'auth_assignment.item_name' => $this->role_name,
-        ]);
+
 
         // grid filtering conditions
         $query->andFilterWhere([
-            'id' => $this->id,
-            'status' => $this->status,
-            'created_at' => $this->created_at,
-            'updated_at' => $this->updated_at,
+            'user.id' => $this->id,
+            'user.status' => $this->status,
+            'user.created_at' => $this->created_at,
+            'user.updated_at' => $this->updated_at,
+            // valor que vem diretamente da base de dados 
+            'auth_assignment.item_name' => $this->role_name,
         ]);
 
         $query->andFilterWhere(['like', 'username', $this->username])
@@ -88,6 +89,7 @@ class UserSearch extends User
             ->andFilterWhere(['like', 'password_reset_token', $this->password_reset_token])
             ->andFilterWhere(['like', 'email', $this->email])
             ->andFilterWhere(['like', 'verification_token', $this->verification_token]);
+
 
         return $dataProvider;
     }
