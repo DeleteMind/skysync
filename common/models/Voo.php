@@ -244,16 +244,15 @@ class Voo extends \yii\db\ActiveRecord
         return self::find()->all();
     }*/
 
-    public static function getVoosFiltro ($data)
+    public static function getVoosFiltro ($data, $estado)
     {
-        if ($data == null)
-        {
-            return self::find()->all();
-        }
-        else
-        {
-           return self::find()->andFilterWhere(['DATE(hora_partida)' => $data])->all();
-        }
+        return self::find()
+            ->andFilterWhere([
+                'DATE(hora_partida)' => $data,
+                'estado' => $estado,
+            ])
+            ->all();
+
     }
 
 }

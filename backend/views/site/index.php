@@ -15,15 +15,12 @@ $this->params['breadcrumbs'] = [['label' => $this->title]];
 ?>
 <div class="container-fluid">
 
-
-
     <div class="row">
         <div class="col-12">
             <h3>Bem vindo, <?= $username ?>!</h3>
         </div>
     </div>
 
-    <!-- Pessoas -->
     <div class="row">
         <div class="col-md-4 col-sm-6 col-12">
             <?= \hail812\adminlte\widgets\InfoBox::widget([
@@ -50,7 +47,6 @@ $this->params['breadcrumbs'] = [['label' => $this->title]];
         </div>
     </div>
 
-    <!-- Operação -->
     <div class="row">
         <div class="col-md-4 col-sm-6 col-12">
             <?= \hail812\adminlte\widgets\InfoBox::widget([
@@ -89,6 +85,30 @@ $this->params['breadcrumbs'] = [['label' => $this->title]];
                 <input type="date" id="data" name="data" value="<?= $data ?>" class="form-control">
             </div>
 
+            <!--Para fazer uma dropdownList a assinatura é:
+            Html::dropDownList($name, $selection = null, $items = [], $options = [])
+            name é o o que chega do POST
+            null quer dizer que nenhuma opção vem selecionada
+            array de valor => texto visível
+            opções do HTML select-->
+
+            <div>
+                <label for="estado" class="form-label mb-1">Estado</label>
+                <?= Html::dropDownList('estado', null, [
+                        'Partiu' => 'Partiu',
+                        'Aterrou' => 'Aterrou',
+                        'atrasado' => 'Atrasado',
+                        'agendado' => 'Agendado',
+                        'cancelado' => 'Cancelado'
+
+                ],[
+                        'id' => 'estado',
+                        'class' => 'form-select',
+                        'prompt' => 'Todos os estados',
+                ]) ?>
+
+            </div>
+
             <div class="d-flex" style="gap: 15px;">
                 <button type="submit" class="btn btn-primary">Filtrar</button>
                 <?= Html::a('Limpar', ['index'], ['class' => 'btn btn-outline-secondary']) ?>
@@ -101,7 +121,7 @@ $this->params['breadcrumbs'] = [['label' => $this->title]];
     <table class="table table-striped">
 
         <?php if (empty($voos)): ?>
-            <tr><td colspan="6">Sem voos com a data escolhida</td></tr>
+            <tr><td colspan="6">Sem voos com os filtros aplicados</td></tr>
 
         <?php else: ?>
         <tr>

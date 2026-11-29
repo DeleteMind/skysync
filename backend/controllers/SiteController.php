@@ -80,7 +80,10 @@ class SiteController extends Controller
 
         //obter a data do filtro dos voos no index
         $data = Yii::$app->request->get('data');
-        $voosFiltro = Voo::getVoosFiltro($data);
+        $estado = Yii::$app->request->get('estado');
+
+        $voosFiltro = Voo::getVoosFiltro($data, $estado);
+
 
         return $this->render('index',
             [
@@ -93,8 +96,8 @@ class SiteController extends Controller
                 'voosCount' => $voosCount,
                 'voos' => $voosFiltro,
                 'data' => $data,
+                'estado' => $estado
             ],
-
         );
     }
 
