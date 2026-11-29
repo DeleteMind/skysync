@@ -22,7 +22,8 @@ $this->params['breadcrumbs'][] = $this->title;
         'dataProvider' => $dataProvider,
         'filterModel' => $searchModel,
         'columns' => [
-            ['class' => 'yii\grid\SerialColumn'],
+                //Alteração do form e remoção do # correspondente ao id
+            //['class' => 'yii\grid\SerialColumn'],
 
             //'id',
             'codigo',
@@ -31,6 +32,9 @@ $this->params['breadcrumbs'][] = $this->title;
             'codigo_pais',
             [
                 'class' => ActionColumn::className(),
+                    //Para ficar só com a view, não faz sentido apagar e editar dados que vêm da API
+                //são dados de referência e externos
+                    'template' => '{view}',
                 'urlCreator' => function ($action, Aeroporto $model, $key, $index, $column) {
                     return Url::toRoute([$action, 'id' => $model->id]);
                  }
