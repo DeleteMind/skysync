@@ -13,6 +13,7 @@ class UserSearch extends User
 {
     // Novo atributo safe
     public $role_name;
+
     /**
      * {@inheritdoc}
      */
@@ -20,7 +21,7 @@ class UserSearch extends User
     {
         return [
             [['id', 'status', 'created_at', 'updated_at'], 'integer'],
-            [['username', 'auth_key', 'password_hash', 'password_reset_token', 'email', 'verification_token', 'role_name'], 'safe'],
+            [['username', 'auth_key', 'password_hash', 'password_reset_token', 'email', 'verification_token', 'role_name', 'role'], 'safe'],
         ];
     }
 
@@ -51,6 +52,13 @@ class UserSearch extends User
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
         ]);
+
+        // permitir ordenar pela role (coluna da tabela bilhete) fica a azul clicável
+        $dataProvider->sort->attributes['role_name'] = // role_name que aparece no index
+            [
+                'asc' => ['auth_assignment.item_name' => SORT_ASC],
+                'desc' => ['auth_assignment.item_name' => SORT_DESC],
+            ];
 
         $this->load($params, $formName);
 

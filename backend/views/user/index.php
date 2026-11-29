@@ -51,7 +51,7 @@ $this->params['breadcrumbs'][] = $this->title;
                     'value' => function($model) {
                         $roles = Yii::$app->authManager->getRolesByUser($model->id);
 
-                    // aray de cores para cada role
+                    // array de cores para cada role
                     $cores = [
                             'admin' => 'badge badge-danger',      // vermelho
                             'gestor' => 'badge badge-primary',    // azul
