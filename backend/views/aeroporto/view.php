@@ -7,7 +7,7 @@ use yii\widgets\DetailView;
 /** @var common\models\Aeroporto $model */
 
 //Alteração do id para o nome
-$this->title = $model->nome;
+$this->title = "Aeroporto: " . $model->nome;
 $this->params['breadcrumbs'][] = ['label' => 'Aeroportos', 'url' => ['index']];
 $this->params['breadcrumbs'][] = $this->title;
 \yii\web\YiiAsset::register($this);

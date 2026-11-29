@@ -10,7 +10,7 @@ use yii\grid\GridView;
 /** @var backend\models\TipoBagagemSearch $searchModel */
 /** @var yii\data\ActiveDataProvider $dataProvider */
 
-$this->title = 'Tipo Bagagems';
+$this->title = 'Tipo Bagagens';
 $this->params['breadcrumbs'][] = $this->title;
 ?>
 <div class="tipo-bagagem-index">
@@ -27,7 +27,7 @@ $this->params['breadcrumbs'][] = $this->title;
         'dataProvider' => $dataProvider,
         'filterModel' => $searchModel,
         'columns' => [
-            ['class' => 'yii\grid\SerialColumn'],
+            //['class' => 'yii\grid\SerialColumn'],
 
             //'id',
             'nome',

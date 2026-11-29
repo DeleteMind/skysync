@@ -6,7 +6,7 @@ use yii\widgets\DetailView;
 /** @var yii\web\View $this */
 /** @var common\models\Aviao $model */
 
-$this->title = $model->matricula;
+$this->title = "Avião: " . $model->matricula;
 $this->params['breadcrumbs'][] = ['label' => 'Aviaos', 'url' => ['index']];
 $this->params['breadcrumbs'][] = $this->title;
 \yii\web\YiiAsset::register($this);
