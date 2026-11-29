@@ -96,7 +96,7 @@ class AviaoController extends Controller
      * If creation is successful, the browser will be redirected to the 'view' page.
      * @return string|\yii\web\Response
      */
-    /*
+
     public function actionCreate()
     {
         $model = new Aviao();
@@ -113,7 +113,7 @@ class AviaoController extends Controller
             'model' => $model,
         ]);
     }
-    */
+
     /*
      * Updates an existing Aviao model.
      * If update is successful, the browser will be redirected to the 'view' page.
@@ -121,7 +121,7 @@ class AviaoController extends Controller
      * @return string|\yii\web\Response
      * @throws NotFoundHttpException if the model cannot be found
      */
-    /*
+
     public function actionUpdate($id)
     {
         $model = $this->findModel($id);
@@ -134,7 +134,7 @@ class AviaoController extends Controller
             'model' => $model,
         ]);
     }
-    */
+
     /*
      * Deletes an existing Aviao model.
      * If deletion is successful, the browser will be redirected to the 'index' page.

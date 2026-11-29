@@ -1,6 +1,8 @@
 <?php
 
 use common\models\Aviao;
+use common\models\CompanhiaAerea;
+use yii\helpers\ArrayHelper;
 use yii\helpers\Html;
 use yii\helpers\Url;
 use yii\grid\ActionColumn;
@@ -18,25 +20,44 @@ $this->params['breadcrumbs'][] = $this->title;
 
     <?php // echo $this->render('_search', ['model' => $searchModel]); ?>
 
+    <p>
+        <?= Html::a('Adicionar avião', ['create'], ['class' => 'btn btn-success']) ?>
+    </p>
+
     <?= GridView::widget([
         'dataProvider' => $dataProvider,
         'filterModel' => $searchModel,
         'columns' => [
-            ['class' => 'yii\grid\SerialColumn'],
+           // ['class' => 'yii\grid\SerialColumn'],
 
             //'id',
             'matricula',
             'modelo',
             'capacidade',
 
-                'companhiaAerea.nome:text:Companhia',
-            //'estado',
-            [
-                'class' => ActionColumn::className(),
-                'urlCreator' => function ($action, Aviao $model, $key, $index, $column) {
-                    return Url::toRoute([$action, 'id' => $model->id]);
-                 }
-            ],
+                [
+                        'attribute' => 'companhia_aerea_id',   // o filtro e a ordenação usam este atributo
+                        'label' => 'Companhia',
+                        'value' => 'companhiaAerea.nome',      // mas o que se mostra é o nome
+                        'filter' => ArrayHelper::map(
+                                CompanhiaAerea::find()->orderBy('nome')->all(), 'id', 'nome'
+                        ),
+                        'filterInputOptions' => ['class' => 'form-select', 'prompt' => 'Todas'],
+                ],
+
+                [
+                        'attribute' => 'estado',   // o filtro e a ordenação usam este atributo
+                        'filter' => Aviao::optsEstado(),
+                        'filterInputOptions' => ['class' => 'form-select', 'prompt' => 'Todos'],
+                ],
+
+                [
+                        'class' => ActionColumn::class,
+                        'template' => '{view} {update}',
+                        'urlCreator' => function ($action, Aviao $model, $key, $index, $column) {
+                            return Url::toRoute([$action, 'id' => $model->id]);
+                        },
+                ],
         ],
     ]); ?>
 
