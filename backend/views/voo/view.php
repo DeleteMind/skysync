@@ -45,9 +45,36 @@ $this->params['breadcrumbs'][] = $this->title;
     </p>
 
 -->
-    <!--  ver mais tarde, lista de escalas de cada voo  -->
-    <?php //foreach ($model->escalas as $escala){ ?>
-    <p><?php //echo $escala->hora_chegada ?></p>
-    <?php //} ?>
+
+    <h4 class="mt-4">Escalas</h4>
+
+    <?php if (empty($model->escalas)): ?>
+
+        <p class="text-muted">Voo direto, sem escalas.</p>
+
+    <?php else: ?>
+
+        <table class="table table-striped table-bordered">
+            <thead>
+            <tr>
+                <th>Ordem</th>
+                <th>Aeroporto</th>
+                <th>Chegada</th>
+                <th>Partida</th>
+            </tr>
+            </thead>
+            <tbody>
+            <?php foreach ($model->escalas as $escala): ?>
+                <tr>
+                    <td><?= Html::encode($escala->ordem) ?></td>
+                    <td><?= Html::encode($escala->aeroporto->nome) ?> (<?= Html::encode($escala->aeroporto->codigo_iata) ?>)</td>
+                    <td><?= Yii::$app->formatter->asDatetime($escala->hora_chegada, 'php:d/m/Y H:i') ?></td>
+                    <td><?= Yii::$app->formatter->asDatetime($escala->hora_partida, 'php:d/m/Y H:i') ?></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+
+    <?php endif; ?>
 
 </div>

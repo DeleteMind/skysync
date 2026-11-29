@@ -27,7 +27,7 @@ $this->params['breadcrumbs'][] = $this->title;
         'dataProvider' => $dataProvider,
         'filterModel' => $searchModel,
         'columns' => [
-            ['class' => 'yii\grid\SerialColumn'],
+            //['class' => 'yii\grid\SerialColumn'],
 
             //'id',
             'numero',
@@ -41,6 +41,7 @@ $this->params['breadcrumbs'][] = $this->title;
             //'preco_base',
             //'estado',
             //'porta_embarque',
+            'escalasCount:text:Número de Escalas',
             [
                 'class' => ActionColumn::className(),
                 'urlCreator' => function ($action, Voo $model, $key, $index, $column) {

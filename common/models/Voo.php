@@ -255,4 +255,10 @@ class Voo extends \yii\db\ActiveRecord
 
     }
 
+    public function getEscalasCount ()
+    {
+        //também poderia ser return $this->getEscalas()->count();
+        return count($this->escalas);
+    }
+
 }
