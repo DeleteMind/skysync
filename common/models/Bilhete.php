@@ -100,6 +100,11 @@ class Bilhete extends \yii\db\ActiveRecord
         return $this->hasOne(Passageiro::class, ['id' => 'passageiro_id']);
     }
 
+    public function getPassageiroNome()
+    {
+        return $this->passageiro->nome ?? null;
+    }
+
     /**
      * Gets query for [[Voo]].
      *
@@ -108,6 +113,11 @@ class Bilhete extends \yii\db\ActiveRecord
     public function getVoo()
     {
         return $this->hasOne(Voo::class, ['id' => 'voo_id']);
+    }
+
+    public function getVooNumero()
+    {
+        return $this->voo->numero ?? null;
     }
 
 

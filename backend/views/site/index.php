@@ -103,7 +103,7 @@ $this->params['breadcrumbs'] = [['label' => $this->title]];
 
                 ],[
                         'id' => 'estado',
-                        'class' => 'form-select',
+                        'class' => 'form-control',
                         'prompt' => 'Todos os estados',
                 ]) ?>
 

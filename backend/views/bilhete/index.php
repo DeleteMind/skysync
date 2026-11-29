@@ -22,12 +22,22 @@ $this->params['breadcrumbs'][] = $this->title;
         'dataProvider' => $dataProvider,
         'filterModel' => $searchModel,
         'columns' => [
-            ['class' => 'yii\grid\SerialColumn'],
+            //['class' => 'yii\grid\SerialColumn'],
 
             //'id',
             'numero',
-            'passageiro.nome:text:Passageiro',
-            'voo.numero:text:Voo',
+            [
+                    'attribute' => 'passageiro_nome',
+                    'label' => 'Passageiro',
+                    'value' => 'passageiro.nome',
+
+            ],
+            [
+                    'attribute' => 'voo_numero',
+                    'label' => 'Voo',
+                    'value' => 'voo.numero',
+
+            ],
             'preco_total',
             //'check_in',
             //'estado',

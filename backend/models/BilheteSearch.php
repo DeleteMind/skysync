@@ -11,6 +11,9 @@ use common\models\Bilhete;
  */
 class BilheteSearch extends Bilhete
 {
+    //Acrescenta os atributos para haver a referência
+    public $passageiro_nome;
+    public $voo_numero;
     /**
      * {@inheritdoc}
      */
@@ -20,6 +23,7 @@ class BilheteSearch extends Bilhete
             [['id', 'passageiro_id', 'voo_id', 'check_in'], 'integer'],
             [['numero', 'estado', 'data_compra', 'data_check_in'], 'safe'],
             [['preco_total'], 'number'],
+            [['passageiro_nome', 'voo_numero'], 'safe'] //aqui definimos as regras
         ];
     }
 
@@ -42,13 +46,23 @@ class BilheteSearch extends Bilhete
      */
     public function search($params, $formName = null)
     {
-        $query = Bilhete::find();
+        //vai fazer a query com a relaçao do passageiro e voo
+        $query = Bilhete::find()->joinWith(['passageiro', 'voo']);
 
         // add conditions that should always apply here
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
         ]);
+
+        $dataProvider->sort->attributes['passageiro_nome'] = [
+            'asc'  => ['passageiro.nome' => SORT_ASC],
+            'desc' => ['passageiro.nome' => SORT_DESC],
+        ];
+        $dataProvider->sort->attributes['voo_numero'] = [
+            'asc'  => ['voo.numero' => SORT_ASC],
+            'desc' => ['voo.numero' => SORT_DESC],
+        ];
 
         $this->load($params, $formName);
 
@@ -69,8 +83,11 @@ class BilheteSearch extends Bilhete
             'data_check_in' => $this->data_check_in,
         ]);
 
-        $query->andFilterWhere(['like', 'numero', $this->numero])
-            ->andFilterWhere(['like', 'estado', $this->estado]);
+        $query->andFilterWhere(['like', 'bilhete.numero', $this->numero])
+            ->andFilterWhere(['like', 'bilhete.estado', $this->estado])
+            ->andFilterWhere(['like', 'passageiro.nome', $this->passageiro_nome])
+            ->andFilterWhere(['like', 'voo.numero', $this->voo_numero]);
+
 
         return $dataProvider;
     }
