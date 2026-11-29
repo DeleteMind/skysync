@@ -27,9 +27,9 @@ $this->params['breadcrumbs'][] = $this->title;
             //'id',
             'numero',
             [
-                    'attribute' => 'passageiro_nome',
+                    'attribute' => 'passageiro_nome',  // variavel definida no BilheteSearch
                     'label' => 'Passageiro',
-                    'value' => 'passageiro.nome',
+                    'value' => 'passageiro.nome', // metodo chamado no Model Bilhete
 
             ],
             [

@@ -23,7 +23,7 @@ class BilheteSearch extends Bilhete
             [['id', 'passageiro_id', 'voo_id', 'check_in'], 'integer'],
             [['numero', 'estado', 'data_compra', 'data_check_in'], 'safe'],
             [['preco_total'], 'number'],
-            [['passageiro_nome', 'voo_numero'], 'safe'] //aqui definimos as regras
+            [['passageiro_nome', 'voo_numero'], 'safe'] //aqui definimos as regras. Deixar o load() preencher a caixa com o que se escreve
         ];
     }
 
@@ -55,7 +55,9 @@ class BilheteSearch extends Bilhete
             'query' => $query,
         ]);
 
-        $dataProvider->sort->attributes['passageiro_nome'] = [
+        //Ordenar e filtrar
+
+        $dataProvider->sort->attributes['passageiro_nome'] = [ // variavel declarada a cima $passageiro_nome
             'asc'  => ['passageiro.nome' => SORT_ASC],
             'desc' => ['passageiro.nome' => SORT_DESC],
         ];
@@ -74,13 +76,13 @@ class BilheteSearch extends Bilhete
 
         // grid filtering conditions
         $query->andFilterWhere([
-            'id' => $this->id,
-            'passageiro_id' => $this->passageiro_id,
-            'voo_id' => $this->voo_id,
-            'preco_total' => $this->preco_total,
-            'check_in' => $this->check_in,
-            'data_compra' => $this->data_compra,
-            'data_check_in' => $this->data_check_in,
+            'bilhete.id' => $this->id,
+            'bilhete.passageiro_id' => $this->passageiro_id,
+            'bilhete.voo_id' => $this->voo_id,
+            'bilhete.preco_total' => $this->preco_total,
+            'bilhete.check_in' => $this->check_in,
+            'bilhete.data_compra' => $this->data_compra,
+            'bilhete.data_check_in' => $this->data_check_in,
         ]);
 
         $query->andFilterWhere(['like', 'bilhete.numero', $this->numero])
