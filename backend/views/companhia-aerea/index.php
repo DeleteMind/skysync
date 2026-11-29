@@ -10,7 +10,7 @@ use yii\grid\GridView;
 /** @var backend\models\CompanhiaAereaSearch $searchModel */
 /** @var yii\data\ActiveDataProvider $dataProvider */
 
-$this->title = 'Companhia Aereas';
+$this->title = 'Companhia Aéreas';
 $this->params['breadcrumbs'][] = $this->title;
 ?>
 <div class="companhia-aerea-index">

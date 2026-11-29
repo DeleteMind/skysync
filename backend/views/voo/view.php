@@ -54,6 +54,8 @@ $this->params['breadcrumbs'][] = $this->title;
 
     <?php else: ?>
 
+    <p> Número de Escalas do Voo : <?=$model->getEscalasCount()?></p>
+
         <table class="table table-striped table-bordered">
             <thead>
             <tr>

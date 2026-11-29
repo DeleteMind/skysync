@@ -45,6 +45,7 @@ class AviaoController extends Controller
             throw new ForbiddenHttpException("Não tem acesso.");
         }
 
+
         $searchModel = new AviaoSearch();
         $dataProvider = $searchModel->search($this->request->queryParams);
 

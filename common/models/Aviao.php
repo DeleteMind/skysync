@@ -96,9 +96,9 @@ class Aviao extends \yii\db\ActiveRecord
     public static function optsEstado()
     {
         return [
-            self::ESTADO_ATIVO => 'ativo',
-            self::ESTADO_MANUTENCAO => 'manutencao',
-            self::ESTADO_INATIVO => 'inativo',
+            self::ESTADO_ATIVO => 'Ativo',
+            self::ESTADO_MANUTENCAO => 'Em manuteção',
+            self::ESTADO_INATIVO => 'Inativo',
         ];
     }
 

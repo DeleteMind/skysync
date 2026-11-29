@@ -10,6 +10,10 @@ use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
 
+use yii\helpers\ArrayHelper;
+use common\models\Aeroporto;
+use common\models\Aviao;
+
 /**
  * VooController implements the CRUD actions for Voo model.
  */
@@ -41,6 +45,11 @@ class VooController extends Controller
      */
     public function actionIndex()
     {
+
+        $aeroportos = ArrayHelper::map(Aeroporto::find()->orderBy('nome')->all(), 'id', 'nome');
+        $avioes = ArrayHelper::map(Aviao::find()->orderBy('modelo')->all(), 'id', 'matricula');
+
+
         if(!Yii::$app->user->can('verVoos')){
             throw new ForbiddenHttpException("Não tem acesso");
         }
@@ -52,6 +61,8 @@ class VooController extends Controller
         return $this->render('index', [
             'searchModel' => $searchModel,
             'dataProvider' => $dataProvider,
+            'avioes' => $avioes,
+            'aeroportos' => $aeroportos,
         ]);
     }
 

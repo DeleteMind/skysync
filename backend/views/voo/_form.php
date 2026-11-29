@@ -35,13 +35,13 @@ use common\models\Aeroporto;
 
     <?= $form->field($model, 'aeroporto_destino_id')->dropDownList($aeroportos, ['prompt' => 'Destino']) ?>
 
-    <?= $form->field($model, 'hora_partida')->textInput(['placeholder' => 'AAAA-MM-DD HH:MM:SS']) ?>
+    <?= $form->field($model, 'hora_partida')->input('datetime-local') ?>
 
-    <?= $form->field($model, 'hora_chegada')->textInput(['placeholder' => 'AAAA-MM-DD HH:MM:SS']) ?>
+    <?= $form->field($model, 'hora_chegada')->input('datetime-local') ?>
 
-    <?= $form->field($model, 'hora_partida_prevista')->textInput(['placeholder' => 'AAAA-MM-DD HH:MM:SS']) ?>
+    <?= $form->field($model, 'hora_partida_prevista')->input('datetime-local')  ?>
 
-    <?= $form->field($model, 'hora_chegada_prevista')->textInput(['placeholder' => 'AAAA-MM-DD HH:MM:SS']) ?>
+    <?= $form->field($model, 'hora_chegada_prevista')->input('datetime-local')  ?>
 
     <?= $form->field($model, 'preco_base')->textInput(['maxlength' => true]) ?>
 

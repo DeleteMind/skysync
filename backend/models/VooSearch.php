@@ -20,6 +20,7 @@ class VooSearch extends Voo
             [['id', 'aviao_id', 'aeroporto_origem_id', 'aeroporto_destino_id'], 'integer'],
             [['numero', 'hora_partida', 'hora_chegada', 'hora_partida_prevista', 'hora_chegada_prevista', 'estado', 'porta_embarque'], 'safe'],
             [['preco_base'], 'number'],
+
         ];
     }
 
@@ -42,13 +43,35 @@ class VooSearch extends Voo
      */
     public function search($params, $formName = null)
     {
-        $query = Voo::find();
-
-        // add conditions that should always apply here
+        $query = Voo::find()->joinWith([
+            //cada string corresponde a uma relação definida no Model
+            'aviao',
+            'aeroportoOrigem origem',
+            'aeroportoDestino destino',
+        ]);
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
         ]);
+
+        //A seguir configura-se o objeto sort do Data Provider
+        //esquivale ao order by do SQL
+
+        //O sort le do url o pedido de ordenação, traduz num order by à query e gera os links do cabeçalho da grid
+
+        $dataProvider->sort->attributes['aviao_id'] =
+            [
+                'asc'  => ['aviao.modelo' => SORT_ASC],
+                'desc' => ['aviao.modelo' => SORT_DESC],
+            ];
+        $dataProvider->sort->attributes['aeroporto_origem_id'] = [
+            'asc'  => ['origem.nome' => SORT_ASC],
+            'desc' => ['origem.nome' => SORT_DESC],
+        ];
+        $dataProvider->sort->attributes['aeroporto_destino_id'] = [
+            'asc'  => ['destino.nome' => SORT_ASC],
+            'desc' => ['destino.nome' => SORT_DESC],
+        ];
 
         $this->load($params, $formName);
 

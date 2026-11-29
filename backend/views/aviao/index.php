@@ -42,13 +42,17 @@ $this->params['breadcrumbs'][] = $this->title;
                         'filter' => ArrayHelper::map(
                                 CompanhiaAerea::find()->orderBy('nome')->all(), 'id', 'nome'
                         ),
-                        'filterInputOptions' => ['class' => 'form-select', 'prompt' => 'Todas'],
+                        'filterInputOptions' => ['class' => 'form-control', 'prompt' => 'Todas'],
                 ],
 
                 [
-                        'attribute' => 'estado',   // o filtro e a ordenação usam este atributo
+                        'attribute' => 'estado',
+                        //o fn é uma forma curta de escrever uma função
+                    //fn = function depois os parâmetros o => é a palavra devolve e
+                    // e depois ucfirst torna a primeira letra do estado em Maiúsculas
+                        'value' => fn($model) => ucfirst($model->estado),
                         'filter' => Aviao::optsEstado(),
-                        'filterInputOptions' => ['class' => 'form-select', 'prompt' => 'Todos'],
+                        'filterInputOptions' => ['class' => 'form-control', 'prompt' => 'Todos'],
                 ],
 
                 [
