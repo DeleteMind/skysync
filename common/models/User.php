@@ -244,14 +244,17 @@ class User extends ActiveRecord implements IdentityInterface
         //find devolve um Active Query
         //count devolve int/string da contagem
 
+        // SELECT COUNT(*) FROM user
         return self::find()->count() ? self::find()->count() : 0;
     }
 
+    // Devolve a contagem de gestores
     public static function getGestoresCount() : int
     {
         return count(Yii::$app->authManager->getUserIdsByRole('gestor'));
     }
 
+    // Devolve a contagem de passageiros
     public static function getPassageirosCount() : int
     {
         return count(Yii::$app->authManager->getUserIdsByRole('passageiro'));

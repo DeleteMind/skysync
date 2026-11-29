@@ -62,6 +62,7 @@ class CompanhiaAerea extends \yii\db\ActiveRecord
 
     public static function getCompanhiasCount() : int
     {
+        // SELECT COUNT(*) FROM companhias
         return self::find()->count() ? self::find()->count() : 0;
     }
 

@@ -79,8 +79,8 @@ class SiteController extends Controller
         $username = Yii::$app->user->identity->username;
 
         //obter a data do filtro dos voos no index
-        $data = Yii::$app->request->get('data');
-        $estado = Yii::$app->request->get('estado');
+        $data = Yii::$app->request->get('data'); // lê do URL (?data=...) a data escolhida no campo name="data" do index.php e guarda-a em $data
+        $estado = Yii::$app->request->get('estado');// data do filtro (vem do URL, enviada pelo campo name="data")
 
         $voosFiltro = Voo::getVoosFiltro($data, $estado);
 

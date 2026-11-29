@@ -235,6 +235,7 @@ class Voo extends \yii\db\ActiveRecord
 
     public static function getVoosCount() : int
     {
+        // SELECT COUNT(*) FROM voo
         return self::find()->count() ? self::find()->count()  : 0;
     }
 
@@ -246,15 +247,17 @@ class Voo extends \yii\db\ActiveRecord
 
     public static function getVoosFiltro ($data, $estado)
     {
-        return self::find()
-            ->andFilterWhere([
+        return self::find() // self é a mesma coisa que fazer SELECT * FROM
+            ->andFilterWhere([ // WHERE
                 'DATE(hora_partida)' => $data,
                 'estado' => $estado,
             ])
             ->all();
-
+        // andFilterWhere permite que um dos resultados seja null
     }
 
+
+    // Conta a escalas de um voo
     public function getEscalasCount ()
     {
         //também poderia ser return $this->getEscalas()->count();
