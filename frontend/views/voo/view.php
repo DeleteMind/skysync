@@ -9,31 +9,20 @@ use yii\widgets\DetailView;
 
 /** @var yii\web\View $this */
 /** @var common\models\Voo $model */
+/** @var yii\web\View $this */
+/** Estas variáveis estão no VooController na action View */
+/** @var common\models\Voo $model */
+/** @var common\models\Aeroporto $origem */
+/** @var common\models\Aeroporto $destino */
+/** @var common\models\CompanhiaAerea|null $companhia */
+/** @var int $partida */
+/** @var int $chegada */
+/** @var int $duracao */
+/** @var array $badge */
+/** @var int|null $lugares */
+/** @var callable $iata */
 
-$this->title = $model->numero;
 
-$origem = $model->aeroportoOrigem;
-$destino = $model->aeroportoDestino;
-$companhia = $model->aviao->companhiaAerea ?? null;
-
-$partida = strtotime($model->hora_partida_prevista);
-$chegada = strtotime($model->hora_chegada_prevista);
-$duracao = $chegada - $partida;
-
-$estados = [
-    Voo::ESTADO_AGENDADO => ['info', 'Agendado'],
-    Voo::ESTADO_PARTIU => ['ok', 'Partiu'],
-    Voo::ESTADO_ATERROU => ['', 'Aterrou'],
-    Voo::ESTADO_ATRASADO => ['warn', 'Atrasado'],
-    Voo::ESTADO_CANCELADO => ['danger', 'Cancelado'],
-];
-$badge = $estados[$model->estado] ?? ['', $model->estado];
-
-// Lugares livres = capacidade do avião - bilhetes não cancelados
-$vendidos = $model->getBilhetes()->where(['!=', 'estado', Bilhete::ESTADO_CANCELADO])->count();
-$lugares = $model->aviao ? $model->aviao->capacidade - $vendidos : null;
-
-$iata = fn($a) => $a->codigo_iata ?: $a->codigo;
 ?>
 <div class="voo-view">
 
@@ -58,15 +47,32 @@ $iata = fn($a) => $a->codigo_iata ?: $a->codigo;
             <span class="small muted"><?= date('d/m/Y', $partida) ?></span>
         </div>
 
-        <div class="big-route">
+        <div class="big-route" style="display: grid; grid-template-columns: 1fr 2fr 1fr; align-items: center; gap: 24px; padding: 28px; border: 1px solid rgba(255,255,255,.08); border-radius: 20px; background: rgba(255,255,255,.03)">
             <div>
-                <div class="iata"><?= Html::encode($iata($origem)) ?></div>
-                <div class="muted" style="margin-top: 8px"><?= Html::encode($origem->nome) ?> · <?= date('H:i', $partida) ?></div>
+                <div class="iata" style="font-size: 56px; font-weight: 800; line-height: 1; letter-spacing: -.02em"><?= Html::encode($iata($origem)) ?></div>
+                <div class="muted" style="margin-top: 10px; font-size: 14px; opacity: .65"><?= Html::encode($origem->nome) ?></div>
+                <div class="mono" style="margin-top: 4px; font-size: 22px; font-weight: 600"><?= date('H:i', $partida) ?></div>
             </div>
-            <div class="line"><i data-lucide="plane"></i></div>
+
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 8px">
+                <span style="font-size: 12px; text-transform: uppercase; letter-spacing: .08em; opacity: .6">
+                    <?= floor($duracao / 3600) . 'h ' . floor(($duracao % 3600) / 60) . 'm' ?>
+                </span>
+                <div class="line" style="position: relative; width: 100%; height: 40px; display: flex; align-items: center; justify-content: center">
+                    <span style="position: absolute; left: 0; right: 0; top: 50%; border-top: 2px dashed rgba(255,255,255,.2)"></span>
+                    <span style="position: relative; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--accent, #8b5cf6); color: #fff">
+                        <i data-lucide="plane" style="width: 18px; height: 18px; transform: rotate(45deg)"></i>
+                    </span>
+                </div>
+                <span style="font-size: 12px; text-transform: uppercase; letter-spacing: .08em; opacity: .6">
+                    <?= count($model->escalas) ? count($model->escalas) . ' escala(s)' : 'Direto' ?>
+                </span>
+            </div>
+
             <div style="text-align: right">
-                <div class="iata"><?= Html::encode($iata($destino)) ?></div>
-                <div class="muted" style="margin-top: 8px"><?= Html::encode($destino->nome) ?> · <?= date('H:i', $chegada) ?></div>
+                <div class="iata" style="font-size: 56px; font-weight: 800; line-height: 1; letter-spacing: -.02em"><?= Html::encode($iata($destino)) ?></div>
+                <div class="muted" style="margin-top: 10px; font-size: 14px; opacity: .65"><?= Html::encode($destino->nome) ?></div>
+                <div class="mono" style="margin-top: 4px; font-size: 22px; font-weight: 600"><?= date('H:i', $chegada) ?></div>
             </div>
         </div>
     </div>
@@ -76,39 +82,46 @@ $iata = fn($a) => $a->codigo_iata ?: $a->codigo;
 
             <!-- Detalhes (RF-FO-04) -->
             <?= DetailView::widget([
-                'model' => $model,
-                'options' => ['tag' => 'div', 'class' => 'facts'],
-                'template' => '<div class="fact"><div class="k">{label}</div><div class="v">{value}</div></div>',
-                'attributes' => [
-                    [
-                        'label' => '<i data-lucide="plane-takeoff"></i>Partida prevista',
-                        'format' => 'raw',
-                        'value' => '<span class="mono">' . date('H:i', $partida) . '</span>',
+                    'model' => $model,
+                    'options' => [
+                            'tag' => 'div',
+                            'class' => 'facts',
+                            'style' => 'display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px',
                     ],
-                    [
-                        'label' => '<i data-lucide="plane-landing"></i>Chegada prevista',
-                        'format' => 'raw',
-                        'value' => '<span class="mono">' . date('H:i', $chegada) . '</span>',
+                    'template' => '<div class="fact" style="padding: 16px 18px; border: 1px solid rgba(255,255,255,.08); border-radius: 14px; background: rgba(255,255,255,.03)">'
+                            . '<div class="k" style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; opacity: .65">{label}</div>'
+                            . '<div class="v" style="font-size: 20px; font-weight: 600">{value}</div>'
+                            . '</div>',
+                    'attributes' => [
+                            [
+                                    'label' => '<i data-lucide="plane-takeoff" style="width: 15px; height: 15px; color: var(--accent, #8b5cf6)"></i>Partida prevista',
+                                    'format' => 'raw',
+                                    'value' => '<span class="mono">' . date('H:i', $partida) . '</span>',
+                            ],
+                            [
+                                    'label' => '<i data-lucide="plane-landing" style="width: 15px; height: 15px; color: var(--accent, #8b5cf6)"></i>Chegada prevista',
+                                    'format' => 'raw',
+                                    'value' => '<span class="mono">' . date('H:i', $chegada) . '</span>',
+                            ],
+                            [
+                                    'label' => '<i data-lucide="timer" style="width: 15px; height: 15px; color: var(--accent, #8b5cf6)"></i>Duração',
+                                    'value' => floor($duracao / 3600) . 'h ' . floor(($duracao % 3600) / 60) . 'm',
+                            ],
+                            [
+                                    'label' => '<i data-lucide="door-open" style="width: 15px; height: 15px; color: var(--accent, #8b5cf6)"></i>Porta de embarque',
+                                    'value' => $model->porta_embarque ?: '—',
+                            ],
+                            [
+                                    'label' => '<i data-lucide="plane" style="width: 15px; height: 15px; color: var(--accent, #8b5cf6)"></i>Avião',
+                                    'value' => $model->aviao->modelo ?? '—',
+                            ],
+                            [
+                                    'label' => '<i data-lucide="clock" style="width: 15px; height: 15px; color: var(--accent, #8b5cf6)"></i>Horas reais',
+                                    'value' => $model->hora_partida
+                                            ? date('H:i', strtotime($model->hora_partida)) . ' – ' . ($model->hora_chegada ? date('H:i', strtotime($model->hora_chegada)) : '…')
+                                            : 'Após a partida',
+                            ],
                     ],
-                    [
-                        'label' => '<i data-lucide="timer"></i>Duração',
-                        'value' => floor($duracao / 3600) . 'h ' . floor(($duracao % 3600) / 60) . 'm',
-                    ],
-                    [
-                        'label' => '<i data-lucide="door-open"></i>Porta de embarque',
-                        'value' => $model->porta_embarque ?: '—',
-                    ],
-                    [
-                        'label' => '<i data-lucide="plane"></i>Avião',
-                        'value' => $model->aviao->modelo ?? '—',
-                    ],
-                    [
-                        'label' => '<i data-lucide="clock"></i>Horas reais',
-                        'value' => $model->hora_partida
-                            ? date('H:i', strtotime($model->hora_partida)) . ' – ' . ($model->hora_chegada ? date('H:i', strtotime($model->hora_chegada)) : '…')
-                            : 'Após a partida',
-                    ],
-                ],
             ]) ?>
 
             <!-- Itinerário com escalas -->
@@ -194,8 +207,8 @@ $iata = fn($a) => $a->codigo_iata ?: $a->codigo;
 
             <?php if ($model->estado == Voo::ESTADO_AGENDADO || $model->estado == Voo::ESTADO_ATRASADO): ?>
                 <?= Html::a('Comprar bilhete <i data-lucide="arrow-right"></i>', ['/bilhete/create', 'voo_id' => $model->id], [
-                    'class' => 'btn btn-accent btn-lg btn-block',
-                    'style' => 'margin-top: 18px',
+                        'class' => 'btn btn-accent btn-lg btn-block',
+                        'style' => 'margin-top: 18px',
                 ]) ?>
                 <p class="xs subtle" style="margin-top: 12px; text-align: center">
                     O preço final é confirmado pelo sistema antes do pagamento.
