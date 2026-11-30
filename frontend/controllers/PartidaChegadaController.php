@@ -7,6 +7,7 @@ use frontend\models\PartidaChegadaSearch;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
+use yii\data\ActiveDataProvider;
 
 /**
  * PartidaChegadaController implements the CRUD actions for Voo model.
@@ -41,9 +42,32 @@ class PartidaChegadaController extends Controller
         $searchModel = new PartidaChegadaSearch();
         $dataProvider = $searchModel->search($this->request->queryParams);
 
+
+        // A mesma pesquisa (com os filtros do PartidaChegadaSearch), ordenada de duas formas
+        $partidasProvider = new ActiveDataProvider([
+            'query' => (clone $dataProvider->query)->orderBy('hora_partida_prevista'),
+            'pagination' => ['pageParam' => 'pag-partidas'],
+        ]);
+        $chegadasProvider = new ActiveDataProvider([
+            'query' => (clone $dataProvider->query)->orderBy('hora_chegada_prevista'),
+            'pagination' => ['pageParam' => 'pag-chegadas'],
+        ]);
+
+
+        $estados = [
+            Voo::ESTADO_AGENDADO => ['info', 'Agendado'],
+            Voo::ESTADO_PARTIU => ['ok live', 'Partiu'],
+            Voo::ESTADO_ATERROU => ['', 'Aterrou'],
+            Voo::ESTADO_ATRASADO => ['warn', 'Atrasado'],
+            Voo::ESTADO_CANCELADO => ['danger', 'Cancelado'],
+        ];
+
+
         return $this->render('index', [
             'searchModel' => $searchModel,
-            'dataProvider' => $dataProvider,
+            'partidasProvider' => $partidasProvider,
+            'chegadasProvider' => $chegadasProvider,
+            'estados' => $estados,
         ]);
     }
 

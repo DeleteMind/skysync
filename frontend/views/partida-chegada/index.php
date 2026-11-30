@@ -7,29 +7,16 @@ use yii\helpers\Html;
 use yii\widgets\ActiveForm;
 use yii\widgets\ListView;
 
+
 /** @var yii\web\View $this */
 /** @var frontend\models\PartidaChegadaSearch $searchModel */
-/** @var yii\data\ActiveDataProvider $dataProvider */
+/** @var yii\data\ActiveDataProvider $partidasProvider */
+/** @var yii\data\ActiveDataProvider $chegadasProvider */
+/** @var array $estados */
+
+
 
 $this->title = 'Partidas e chegadas';
-
-$estados = [
-    Voo::ESTADO_AGENDADO => ['info', 'Agendado'],
-    Voo::ESTADO_PARTIU => ['ok live', 'Partiu'],
-    Voo::ESTADO_ATERROU => ['', 'Aterrou'],
-    Voo::ESTADO_ATRASADO => ['warn', 'Atrasado'],
-    Voo::ESTADO_CANCELADO => ['danger', 'Cancelado'],
-];
-
-// A mesma pesquisa (com os filtros do PartidaChegadaSearch), ordenada de duas formas
-$partidasProvider = new ActiveDataProvider([
-    'query' => (clone $dataProvider->query)->orderBy('hora_partida_prevista'),
-    'pagination' => ['pageParam' => 'pag-partidas'],
-]);
-$chegadasProvider = new ActiveDataProvider([
-    'query' => (clone $dataProvider->query)->orderBy('hora_chegada_prevista'),
-    'pagination' => ['pageParam' => 'pag-chegadas'],
-]);
 
 // Opções comuns aos dois painéis
 $painel = [
@@ -40,9 +27,14 @@ $painel = [
     'emptyText' => 'Nenhum voo encontrado.',
     'emptyTextOptions' => ['class' => 'empty'],
 ];
+
+
 $cabecalho = fn($local) => '<div class="board-row board-head"><div>Hora</div><div>Voo</div><div>' . $local
     . '</div><div>Companhia</div><div>Porta</div><div>Estado</div></div>';
 ?>
+
+
+
 <div class="voo-index">
 
     <div class="page-head row between wrap" style="align-items: flex-end">
