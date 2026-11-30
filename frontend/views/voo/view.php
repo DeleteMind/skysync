@@ -1,47 +1,209 @@
 <?php
 
+use common\models\Bilhete;
+use common\models\TipoBagagem;
+use common\models\Voo;
 use yii\helpers\Html;
+use yii\helpers\Url;
 use yii\widgets\DetailView;
 
 /** @var yii\web\View $this */
 /** @var common\models\Voo $model */
 
-$this->title = $model->id;
-$this->params['breadcrumbs'][] = ['label' => 'Voos', 'url' => ['index']];
-$this->params['breadcrumbs'][] = $this->title;
-\yii\web\YiiAsset::register($this);
+$this->title = $model->numero;
+
+$origem = $model->aeroportoOrigem;
+$destino = $model->aeroportoDestino;
+$companhia = $model->aviao->companhiaAerea ?? null;
+
+$partida = strtotime($model->hora_partida_prevista);
+$chegada = strtotime($model->hora_chegada_prevista);
+$duracao = $chegada - $partida;
+
+$estados = [
+    Voo::ESTADO_AGENDADO => ['info', 'Agendado'],
+    Voo::ESTADO_PARTIU => ['ok', 'Partiu'],
+    Voo::ESTADO_ATERROU => ['', 'Aterrou'],
+    Voo::ESTADO_ATRASADO => ['warn', 'Atrasado'],
+    Voo::ESTADO_CANCELADO => ['danger', 'Cancelado'],
+];
+$badge = $estados[$model->estado] ?? ['', $model->estado];
+
+// Lugares livres = capacidade do avião - bilhetes não cancelados
+$vendidos = $model->getBilhetes()->where(['!=', 'estado', Bilhete::ESTADO_CANCELADO])->count();
+$lugares = $model->aviao ? $model->aviao->capacidade - $vendidos : null;
+
+$iata = fn($a) => $a->codigo_iata ?: $a->codigo;
 ?>
 <div class="voo-view">
 
-    <h1><?= Html::encode($this->title) ?></h1>
+    <div class="page-head">
+        <div class="breadcrumb">
+            <a href="<?= Url::home() ?>">Início</a>
+            <i data-lucide="chevron-right"></i>
+            <?= Html::a('Pesquisa', ['index']) ?>
+            <i data-lucide="chevron-right"></i>
+            <span><?= Html::encode($model->numero) ?></span>
+        </div>
 
-    <p>
-        <?= Html::a('Update', ['update', 'id' => $model->id], ['class' => 'btn btn-primary']) ?>
-        <?= Html::a('Delete', ['delete', 'id' => $model->id], [
-            'class' => 'btn btn-danger',
-            'data' => [
-                'confirm' => 'Are you sure you want to delete this item?',
-                'method' => 'post',
-            ],
-        ]) ?>
-    </p>
+        <div class="row wrap" style="gap: 10px; margin-bottom: 28px">
+            <?php if ($companhia): ?>
+                <span class="airline">
+                    <span class="airline-logo" style="background: var(--accent)"><?= Html::encode($companhia->codigo) ?></span>
+                    <b style="color: var(--ink)"><?= Html::encode($companhia->nome) ?></b>
+                </span>
+            <?php endif ?>
+            <span class="mono small muted"><?= Html::encode($model->numero) ?></span>
+            <span class="badge <?= $badge[0] ?>"><?= Html::encode($badge[1]) ?></span>
+            <span class="small muted"><?= date('d/m/Y', $partida) ?></span>
+        </div>
 
-    <?= DetailView::widget([
-        'model' => $model,
-        'attributes' => [
-            'id',
-            'numero',
-            'aviao_id',
-            'aeroporto_origem_id',
-            'aeroporto_destino_id',
-            'hora_partida',
-            'hora_chegada',
-            'hora_partida_prevista',
-            'hora_chegada_prevista',
-            'preco_base',
-            'estado',
-            'porta_embarque',
-        ],
-    ]) ?>
+        <div class="big-route">
+            <div>
+                <div class="iata"><?= Html::encode($iata($origem)) ?></div>
+                <div class="muted" style="margin-top: 8px"><?= Html::encode($origem->nome) ?> · <?= date('H:i', $partida) ?></div>
+            </div>
+            <div class="line"><i data-lucide="plane"></i></div>
+            <div style="text-align: right">
+                <div class="iata"><?= Html::encode($iata($destino)) ?></div>
+                <div class="muted" style="margin-top: 8px"><?= Html::encode($destino->nome) ?> · <?= date('H:i', $chegada) ?></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="detail-layout">
+        <div class="stack" style="--gap: 28px">
+
+            <!-- Detalhes (RF-FO-04) -->
+            <?= DetailView::widget([
+                'model' => $model,
+                'options' => ['tag' => 'div', 'class' => 'facts'],
+                'template' => '<div class="fact"><div class="k">{label}</div><div class="v">{value}</div></div>',
+                'attributes' => [
+                    [
+                        'label' => '<i data-lucide="plane-takeoff"></i>Partida prevista',
+                        'format' => 'raw',
+                        'value' => '<span class="mono">' . date('H:i', $partida) . '</span>',
+                    ],
+                    [
+                        'label' => '<i data-lucide="plane-landing"></i>Chegada prevista',
+                        'format' => 'raw',
+                        'value' => '<span class="mono">' . date('H:i', $chegada) . '</span>',
+                    ],
+                    [
+                        'label' => '<i data-lucide="timer"></i>Duração',
+                        'value' => floor($duracao / 3600) . 'h ' . floor(($duracao % 3600) / 60) . 'm',
+                    ],
+                    [
+                        'label' => '<i data-lucide="door-open"></i>Porta de embarque',
+                        'value' => $model->porta_embarque ?: '—',
+                    ],
+                    [
+                        'label' => '<i data-lucide="plane"></i>Avião',
+                        'value' => $model->aviao->modelo ?? '—',
+                    ],
+                    [
+                        'label' => '<i data-lucide="clock"></i>Horas reais',
+                        'value' => $model->hora_partida
+                            ? date('H:i', strtotime($model->hora_partida)) . ' – ' . ($model->hora_chegada ? date('H:i', strtotime($model->hora_chegada)) : '…')
+                            : 'Após a partida',
+                    ],
+                ],
+            ]) ?>
+
+            <!-- Itinerário com escalas -->
+            <section class="card">
+                <div class="card-head">
+                    <h3>Itinerário</h3>
+                    <span class="small subtle"><?= count($model->escalas) ?> escala(s)</span>
+                </div>
+                <div class="timeline">
+                    <div class="tl-item start">
+                        <span class="tl-dot"></span>
+                        <div class="row between">
+                            <div>
+                                <b><?= Html::encode($origem->nome) ?></b>
+                                <span class="mono small subtle"><?= Html::encode($iata($origem)) ?></span>
+                            </div>
+                            <div class="mono" style="text-align: right"><div>parte <?= date('H:i', $partida) ?></div></div>
+                        </div>
+                    </div>
+
+                    <?php foreach ($model->getEscalas()->orderBy('ordem')->all() as $escala): ?>
+                        <div class="tl-item stop">
+                            <span class="tl-dot"></span>
+                            <div class="row between">
+                                <div>
+                                    <b><?= Html::encode($escala->aeroporto->nome) ?></b>
+                                    <span class="mono small subtle"><?= Html::encode($iata($escala->aeroporto)) ?></span>
+                                </div>
+                                <div class="mono" style="text-align: right">
+                                    <div class="small subtle">chega <?= date('H:i', strtotime($escala->hora_chegada)) ?></div>
+                                    <div>parte <?= date('H:i', strtotime($escala->hora_partida)) ?></div>
+                                </div>
+                            </div>
+                            <span class="tl-layover"><i data-lucide="clock"></i>Escala no aeroporto</span>
+                        </div>
+                    <?php endforeach ?>
+
+                    <div class="tl-item end">
+                        <span class="tl-dot"></span>
+                        <div class="row between">
+                            <div>
+                                <b><?= Html::encode($destino->nome) ?></b>
+                                <span class="mono small subtle"><?= Html::encode($iata($destino)) ?></span>
+                            </div>
+                            <div class="mono" style="text-align: right"><div class="small subtle">chega <?= date('H:i', $chegada) ?></div></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Bagagem disponível (tabela tipo_bagagem) -->
+            <section class="card">
+                <div class="card-head">
+                    <h3>Bagagem disponível</h3>
+                    <span class="small subtle">adicionada na compra ou depois</span>
+                </div>
+                <div class="grid g-2">
+                    <?php foreach (TipoBagagem::find()->orderBy('preco')->all() as $tipo): ?>
+                        <div class="row" style="padding: 14px; border: 1px solid var(--line); border-radius: 12px">
+                            <span class="feature-icon" style="width: 38px; height: 38px"><i data-lucide="luggage"></i></span>
+                            <div class="grow">
+                                <b class="small"><?= Html::encode($tipo->nome) ?></b>
+                                <div class="xs subtle">até <?= (float) $tipo->peso_maximo ?> kg</div>
+                            </div>
+                            <b class="small"><?= $tipo->preco > 0 ? number_format((float) $tipo->preco, 2, ',', ' ') . '&nbsp;€' : 'Incluída' ?></b>
+                        </div>
+                    <?php endforeach ?>
+                </div>
+            </section>
+        </div>
+
+        <!-- Cartão de compra -->
+        <aside class="card book">
+            <div class="xs subtle">Preço base por passageiro</div>
+            <div class="price" style="font-size: 40px"><?= number_format((float) $model->preco_base, 2, ',', ' ') ?>&nbsp;€</div>
+            <hr class="divider" />
+            <?php if ($lugares !== null): ?>
+                <div class="summary-line">
+                    <span class="muted">Lugares disponíveis</span>
+                    <span><?= $lugares ?> lugares</span>
+                </div>
+            <?php endif ?>
+
+            <?php if ($model->estado == Voo::ESTADO_AGENDADO || $model->estado == Voo::ESTADO_ATRASADO): ?>
+                <?= Html::a('Comprar bilhete <i data-lucide="arrow-right"></i>', ['/bilhete/create', 'voo_id' => $model->id], [
+                    'class' => 'btn btn-accent btn-lg btn-block',
+                    'style' => 'margin-top: 18px',
+                ]) ?>
+                <p class="xs subtle" style="margin-top: 12px; text-align: center">
+                    O preço final é confirmado pelo sistema antes do pagamento.
+                </p>
+            <?php else: ?>
+                <p class="small muted" style="margin-top: 18px; text-align: center">Este voo já não está à venda.</p>
+            <?php endif ?>
+        </aside>
+    </div>
 
 </div>
