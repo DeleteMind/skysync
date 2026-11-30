@@ -45,11 +45,12 @@ class BilheteController extends Controller
             $searchModel = new BilheteSearch();
             $dataProvider = $searchModel->search($this->request->queryParams);
 
-            $meses = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+            //$meses = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
 
             // A mesma pesquisa do BilheteSearch (só os bilhetes do passageiro), dividida em duas listas
             $agora = date('Y-m-d H:i:s');
+
             $proximasProvider = new ActiveDataProvider([
                 'query' => (clone $dataProvider->query)->joinWith('voo')
                     ->andWhere(['>=', 'voo.hora_partida_prevista', $agora])
@@ -57,6 +58,7 @@ class BilheteController extends Controller
                     ->orderBy('voo.hora_partida_prevista'),
                 'pagination' => ['pageParam' => 'pag-proximas'],
             ]);
+
             $historicoProvider = new ActiveDataProvider([
                 'query' => (clone $dataProvider->query)->joinWith('voo')
                     ->andWhere(['or', ['<', 'voo.hora_partida_prevista', $agora], ['bilhete.estado' => Bilhete::ESTADO_CANCELADO]])
@@ -64,11 +66,21 @@ class BilheteController extends Controller
                 'pagination' => ['pageParam' => 'pag-historico'],
             ]);
 
+            $nome = Yii::$app->user->identity->passageiro->nome ?? Yii::$app->user->identity->username;
+            //$iata = fn($a) => $a->codigo_iata ?: $a->codigo;
+
+            $proximasTotalCount = $proximasProvider->getTotalCount();
+
+            $historicoTotalCount = $historicoProvider->getTotalCount();
 
             return $this->render('index', [
                 'proximasProvider' => $proximasProvider,
                 'historicoProvider' => $historicoProvider,
-                'meses' => $meses,
+                'proximasTotalCount' => $proximasTotalCount,
+                'historicoTotalCount' => $historicoTotalCount,
+                //'meses' => $meses,
+                //'iata' => $iata,
+                'nome' => $nome,
             ]);
         //}
     }

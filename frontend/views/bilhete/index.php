@@ -10,19 +10,18 @@ use yii\widgets\ListView;
 /** @var yii\web\View $this */
 /** @var frontend\models\BilheteSearch $searchModel */
 /** @var yii\data\ActiveDataProvider $dataProvider */
+/** @var $nome */
+/** @var $proximasTotalCount */
+/** @var $historicoTotalCount */
+/** @var $proximasProvider */
+/** @var $historicoProvider */
+
+
+
 
 $this->title = 'Os meus bilhetes';
-// Estado do bilhete -> cor e texto do badge
-function badgeBilhete(Bilhete $b) {
-    if ($b->estado == Bilhete::ESTADO_CANCELADO) return ['danger', 'Cancelado'];
-    if ($b->estado == Bilhete::ESTADO_UTILIZADO) return ['', 'Concluído'];
-    if ($b->check_in) return ['ok', 'Check-in feito'];
-    if ($b->estado == Bilhete::ESTADO_RESERVADO) return ['warn', 'Reservado'];
-    return ['info', 'Pago'];
-}
 
-$nome = Yii::$app->user->identity->passageiro->nome ?? Yii::$app->user->identity->username;
-$iata = fn($a) => $a->codigo_iata ?: $a->codigo;
+
 ?>
 <div class="bilhete-index">
 
@@ -35,8 +34,8 @@ $iata = fn($a) => $a->codigo_iata ?: $a->codigo;
     </div>
 
     <div class="tabs" data-tabs="">
-        <button class="tab active" data-tab="prox">Próximas viagens (<?= $proximasProvider->getTotalCount() ?>)</button>
-        <button class="tab" data-tab="hist">Histórico (<?= $historicoProvider->getTotalCount() ?>)</button>
+        <button class="tab active" data-tab="prox">Próximas viagens (<?=$proximasTotalCount?>)</button>
+        <button class="tab" data-tab="hist">Histórico (<?= $historicoTotalCount ?>)</button>
     </div>
 
     <div class="tab-panel active" id="prox">
