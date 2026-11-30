@@ -264,4 +264,25 @@ class Voo extends \yii\db\ActiveRecord
         return count($this->escalas);
     }
 
+
+    // Frontend
+
+    // Cor e texto do badge do estado do voo
+    public function getBadge()
+    {
+        if ($this->estado == self::ESTADO_PARTIU) {
+            $badge = ['ok', 'Partiu'];
+        } elseif ($this->estado == self::ESTADO_ATERROU) {
+            $badge = ['', 'Aterrou'];
+        } elseif ($this->estado == self::ESTADO_ATRASADO) {
+            $badge = ['warn', 'Atrasado'];
+        } elseif ($this->estado == self::ESTADO_CANCELADO) {
+            $badge = ['danger', 'Cancelado'];
+        } else {
+            $badge = ['info', 'Agendado'];
+        }
+
+        return $badge;
+    }
+
 }

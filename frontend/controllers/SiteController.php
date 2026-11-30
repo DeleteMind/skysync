@@ -21,6 +21,10 @@ use yii\web\BadRequestHttpException;
 use yii\web\Controller;
 use yii\web\ErrorAction;
 use yii\web\Response;
+use common\models\Aeroporto;
+use common\models\Voo;
+use yii\data\ActiveDataProvider;
+use yii\helpers\ArrayHelper;
 
 /**
  * Site controller
@@ -90,7 +94,48 @@ class SiteController extends Controller
      */
     public function actionIndex(): string
     {
-        return $this->render('index');
+        $agora = date('Y-m-d H:i:s');
+
+        // Só os aeroportos que têm voos (a tabela aeroporto tem milhares)
+        $formato = function ($a) {
+            return $a->nome . ' (' . ($a->codigo_iata ?: $a->codigo) . ')';
+        };
+
+        $origens = ArrayHelper::map(
+            Aeroporto::find()->where(['id' => Voo::find()->select('aeroporto_origem_id')])->orderBy('nome')->all(),
+            'id', $formato
+        );
+
+        $destinos = ArrayHelper::map(
+            Aeroporto::find()->where(['id' => Voo::find()->select('aeroporto_destino_id')])->orderBy('nome')->all(),
+            'id', $formato
+        );
+
+        // Próximas 5 partidas (voos que ainda não partiram, do mais próximo para o mais longe)
+        $partidasProvider = new ActiveDataProvider([
+            'query' => Voo::find()
+                ->where(['>=', 'hora_partida_prevista', $agora])
+                ->orderBy('hora_partida_prevista'),
+            'pagination' => ['pageSize' => 5],
+            'sort' => false,
+        ]);
+
+        // Destinos em destaque: os 4 voos futuros mais baratos (e não cancelados)
+        $destinosProvider = new ActiveDataProvider([
+            'query' => Voo::find()
+                ->where(['>=', 'hora_partida_prevista', $agora])
+                ->andWhere(['!=', 'estado', Voo::ESTADO_CANCELADO])
+                ->orderBy('preco_base'),
+            'pagination' => ['pageSize' => 4],
+            'sort' => false,
+        ]);
+
+        return $this->render('index', [
+            'partidasProvider' => $partidasProvider,
+            'destinosProvider' => $destinosProvider,
+            'origens' => $origens,
+            'destinos' => $destinos,
+        ]);
     }
 
     /**

@@ -1,8 +1,14 @@
 <?php
 
 /** @var yii\web\View $this */
+/** @var array $origens */
+/** @var array $destinos */
+/** @var yii\data\ActiveDataProvider $partidasProvider */
+/** @var yii\data\ActiveDataProvider $destinosProvider */
 
+use yii\helpers\Html;
 use yii\helpers\Url;
+use yii\widgets\ListView;
 
 $this->title = 'Voar começa aqui';
 $this->params['larguraTotal'] = true; // a página traz o seu próprio .container
@@ -41,58 +47,27 @@ $this->params['larguraTotal'] = true; // a página traz o seu próprio .containe
                 Pesquise voos diretos e com escalas, compre bilhetes para quem viaja consigo e faça check-in em segundos.
             </p>
 
-            <form class="search-card" method="get" action="<?= Url::to(['/pagina/pesquisa']) ?>">
+            <!-- Pesquisa: envia os campos do VooSearch para /voo/index -->
+            <form class="search-card" method="get" action="<?= Url::to(['/voo/index']) ?>">
                 <div class="search-top">
-                    <div class="segmented">
-                        <button type="button" class="active">Só ida</button>
-                        <button type="button">Partidas de Lisboa</button>
-                    </div>
-                    <span class="small subtle row" style="gap: 6px">
+        <span class="small subtle row" style="gap: 6px">
             <i data-lucide="shield-check"></i>
             Preço final calculado sem surpresas
-          </span>
+        </span>
                 </div>
-                <div class="search-grid">
+                <div class="search-grid" style="grid-template-columns: 1fr auto 1fr auto">
                     <div class="search-cell">
                         <label for="o">Origem</label>
-                        <input id="o" name="o" value="Lisboa (LIS)" />
-                        <div class="hint">Humberto Delgado</div>
+                        <?= Html::dropDownList('VooSearch[aeroporto_origem_id]', null, $origens, ['id' => 'o', 'prompt' => 'Qualquer']) ?>
+                        <div class="hint">Aeroporto de partida</div>
                     </div>
                     <button type="button" class="swap-btn" aria-label="Trocar origem e destino" id="swap">
                         <i data-lucide="arrow-left-right"></i>
                     </button>
                     <div class="search-cell">
                         <label for="d">Destino</label>
-                        <input id="d" name="d" placeholder="Para onde?" list="dest" />
-                        <datalist id="dest">
-                            <option value="Porto (OPO)"></option>
-                            <option value="Ponta Delgada (PDL)"></option>
-                            <option value="Funchal (FNC)"></option>
-                            <option value="Madrid (MAD)"></option>
-                            <option value="Paris (CDG)"></option>
-                            <option value="Londres (LHR)"></option>
-                            <option value="Roma (FCO)"></option>
-                            <option value="Amesterdão (AMS)"></option>
-                            <option value="Nova Iorque (JFK)"></option>
-                            <option value="São Paulo (GRU)"></option>
-                            <option value="Barcelona (BCN)"></option>
-                        </datalist>
-                        <div class="hint">Cidade ou código IATA</div>
-                    </div>
-                    <div class="search-cell">
-                        <label for="dt">Data</label>
-                        <input id="dt" name="dt" type="date" value="2026-11-14" />
-                        <div class="hint">Sábado</div>
-                    </div>
-                    <div class="search-cell">
-                        <label for="p">Passageiros</label>
-                        <select id="p" name="p">
-                            <option>1 adulto</option>
-                            <option selected="">2 adultos</option>
-                            <option>3 adultos</option>
-                            <option>4 adultos</option>
-                        </select>
-                        <div class="hint">Económica</div>
+                        <?= Html::dropDownList('VooSearch[aeroporto_destino_id]', null, $destinos, ['id' => 'd', 'prompt' => 'Para onde?']) ?>
+                        <div class="hint">Aeroporto de chegada</div>
                     </div>
                     <button class="btn btn-accent btn-lg search-submit">
                         <i data-lucide="search"></i>
@@ -111,7 +86,7 @@ $this->params['larguraTotal'] = true; // a página traz o seu próprio .containe
                     <span class="badge ok live">Em direto</span>
                     <h2 class="section-title" style="margin-top: 12px">Próximas partidas</h2>
                 </div>
-                <a href="<?= Url::to(['/pagina/partidas']) ?>" class="btn btn-ghost">
+                <a href="<?= Url::to(['/partida-chegada/index']) ?>" class="btn btn-ghost">
                     Ver painel completo
                     <i data-lucide="arrow-right"></i>
                 </a>
@@ -121,70 +96,21 @@ $this->params['larguraTotal'] = true; // a página traz o seu próprio .containe
                     <div>Hora</div>
                     <div>Voo</div>
                     <div>Destino</div>
-                    <div>Terminal</div>
+                    <div>Origem</div>
                     <div>Porta</div>
                     <div>Estado</div>
                 </div>
-                <div id="liveBoard">
-                    <div class="board-row">
-                        <div class="board-time">08:15</div>
-                        <div class="mono small" style="font-weight: 600">AT1452</div>
-                        <div class="board-city">
-                            Nova Iorque
-                            <span>Atlântica Airways</span>
-                        </div>
-                        <div class="small muted">Terminal 1</div>
-                        <div class="gate">B14</div>
-                        <div><span class="badge info">Agendado</span></div>
-                    </div>
-                    <div class="board-row">
-                        <div class="board-time">09:30</div>
-                        <div class="mono small" style="font-weight: 600">NJ0218</div>
-                        <div class="board-city">
-                            Porto
-                            <span>NorteJet</span>
-                        </div>
-                        <div class="small muted">Terminal 1</div>
-                        <div class="gate">A03</div>
-                        <div><span class="badge ok live">Em embarque</span></div>
-                    </div>
-                    <div class="board-row">
-                        <div class="board-time">
-                            <s>10:05</s>
-                            10:45
-                        </div>
-                        <div class="mono small" style="font-weight: 600">MR3301</div>
-                        <div class="board-city">
-                            Madrid
-                            <span>Meridian Air</span>
-                        </div>
-                        <div class="small muted">Terminal 1</div>
-                        <div class="gate">C22</div>
-                        <div><span class="badge warn">Atrasado</span></div>
-                    </div>
-                    <div class="board-row">
-                        <div class="board-time">11:40</div>
-                        <div class="mono small" style="font-weight: 600">AT0911</div>
-                        <div class="board-city">
-                            Paris
-                            <span>Atlântica Airways</span>
-                        </div>
-                        <div class="small muted">Terminal 1</div>
-                        <div class="gate">B08</div>
-                        <div><span class="badge info">Agendado</span></div>
-                    </div>
-                    <div class="board-row">
-                        <div class="board-time">12:55</div>
-                        <div class="mono small" style="font-weight: 600">IS7720</div>
-                        <div class="board-city">
-                            Roma
-                            <span>Ibérica Sky</span>
-                        </div>
-                        <div class="small muted">Terminal 1</div>
-                        <div class="gate">D02</div>
-                        <div><span class="badge info">Agendado</span></div>
-                    </div>
-                </div>
+                <?= ListView::widget([
+                        'dataProvider' => $partidasProvider,
+                        'itemView' => '_partida',              // uma linha por voo (views/site/_partida.php)
+                        'layout' => '{items}',
+                        'options' => ['id' => 'liveBoard'],
+                        'itemOptions' => ['tag' => false],
+                        'emptyText' => 'Não há partidas previstas.',
+                        'emptyTextOptions' => ['class' => 'board-row small muted'],
+                ]) ?>
+            </div>
+
             </div>
         </div>
     </section>
@@ -198,79 +124,19 @@ $this->params['larguraTotal'] = true; // a página traz o seu próprio .containe
                     Preços base por passageiro, já com taxas. A bagagem de porão é escolhida na compra.
                 </p>
             </div>
-            <div class="grid g-4" id="destinos">
-                <a href="<?= Url::to(['/pagina/pesquisa']) ?>" class="card card-hover reveal" style="padding: 0px; overflow: hidden">
-                    <div style="height: 150px; background: #e7edfb; display: grid; place-items: center; position: relative">
-            <span class="serif" style="font-size: 72px; color: #0e1726; opacity: 0.85; letter-spacing: -0.04em">
-              CDG
-            </span>
-                    </div>
-                    <div style="padding: 18px 20px">
-                        <div class="row between">
-                            <b>Paris</b>
-                            <span class="small subtle">FR</span>
-                        </div>
-                        <div class="row between" style="margin-top: 6px">
-                            <span class="small muted">Direto · 2h 35m</span>
-                            <span style="font-weight: 600">desde 118&nbsp;€</span>
-                        </div>
-                    </div>
-                </a>
-                <a href="<?= Url::to(['/pagina/pesquisa']) ?>" class="card card-hover reveal" style="padding: 0px; overflow: hidden">
-                    <div style="height: 150px; background: #fbf0dc; display: grid; place-items: center; position: relative">
-            <span class="serif" style="font-size: 72px; color: #0e1726; opacity: 0.85; letter-spacing: -0.04em">
-              JFK
-            </span>
-                    </div>
-                    <div style="padding: 18px 20px">
-                        <div class="row between">
-                            <b>Nova Iorque</b>
-                            <span class="small subtle">US</span>
-                        </div>
-                        <div class="row between" style="margin-top: 6px">
-                            <span class="small muted">2 escalas · 14h 25m</span>
-                            <span style="font-weight: 600">desde 342&nbsp;€</span>
-                        </div>
-                    </div>
-                </a>
-                <a href="<?= Url::to(['/pagina/pesquisa']) ?>" class="card card-hover reveal" style="padding: 0px; overflow: hidden">
-                    <div style="height: 150px; background: #e3f2ea; display: grid; place-items: center; position: relative">
-            <span class="serif" style="font-size: 72px; color: #0e1726; opacity: 0.85; letter-spacing: -0.04em">
-              FNC
-            </span>
-                    </div>
-                    <div style="padding: 18px 20px">
-                        <div class="row between">
-                            <b>Funchal</b>
-                            <span class="small subtle">PT</span>
-                        </div>
-                        <div class="row between" style="margin-top: 6px">
-                            <span class="small muted">Direto · 1h 45m</span>
-                            <span style="font-weight: 600">desde 89&nbsp;€</span>
-                        </div>
-                    </div>
-                </a>
-                <a href="<?= Url::to(['/pagina/pesquisa']) ?>" class="card card-hover reveal" style="padding: 0px; overflow: hidden">
-                    <div style="height: 150px; background: #fbe7e3; display: grid; place-items: center; position: relative">
-            <span class="serif" style="font-size: 72px; color: #0e1726; opacity: 0.85; letter-spacing: -0.04em">
-              FCO
-            </span>
-                    </div>
-                    <div style="padding: 18px 20px">
-                        <div class="row between">
-                            <b>Roma</b>
-                            <span class="small subtle">IT</span>
-                        </div>
-                        <div class="row between" style="margin-top: 6px">
-                            <span class="small muted">1 escala · 5h 15m</span>
-                            <span style="font-weight: 600">desde 164&nbsp;€</span>
-                        </div>
-                    </div>
-                </a>
-            </div>
+            <?= ListView::widget([
+                    'dataProvider' => $destinosProvider,
+                    'itemView' => '_destino',                  // um cartão por voo (views/site/_destino.php)
+                    'layout' => '{items}',
+                    'options' => ['class' => 'grid g-4', 'id' => 'destinos'],
+                    'itemOptions' => ['tag' => false],
+                    'emptyText' => 'Sem voos disponíveis de momento.',
+                    'emptyTextOptions' => ['class' => 'muted'],
+            ]) ?>
         </div>
     </section>
 
+  <?php if (Yii::$app->user->isGuest): ?>
     <!-- FUNCIONALIDADES -->
     <section class="section" style="padding-top: 0">
         <div class="container">
@@ -281,7 +147,7 @@ $this->params['larguraTotal'] = true; // a página traz o seu próprio .containe
                     <p class="muted">
                         Basta o número do bilhete e o documento de identificação. O cartão de embarque fica pronto a descarregar.
                     </p>
-                    <a href="<?= Url::to(['/pagina/checkin']) ?>" class="link">
+                    <a href="<?= Url::to(['/checkin/index']) ?>" class="link">
                         Fazer check-in
                         <i data-lucide="arrow-right"></i>
                     </a>
@@ -292,7 +158,7 @@ $this->params['larguraTotal'] = true; // a página traz o seu próprio .containe
                     <p class="muted">
                         Compre bilhetes para si e para quem vai consigo, com bagagem individual para cada passageiro.
                     </p>
-                    <a href="<?= Url::to(['/pagina/pesquisa']) ?>" class="link">
+                    <a href="<?= Url::to(['/voo/index']) ?>" class="link">
                         Pesquisar voos
                         <i data-lucide="arrow-right"></i>
                     </a>
@@ -309,4 +175,5 @@ $this->params['larguraTotal'] = true; // a página traz o seu próprio .containe
             </div>
         </div>
     </section>
+<?php endif; ?>
 </div>
