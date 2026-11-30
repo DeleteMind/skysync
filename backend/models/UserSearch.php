@@ -79,7 +79,7 @@ class UserSearch extends User
             'user.status' => $this->status,
             'user.created_at' => $this->created_at,
             'user.updated_at' => $this->updated_at,
-            // valor que vem diretamente da base de dados 
+            // valor que vem diretamente da base de dados
             'auth_assignment.item_name' => $this->role_name,
         ]);
 
