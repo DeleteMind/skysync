@@ -4,6 +4,7 @@ namespace frontend\controllers;
 
 use common\models\Bilhete;
 use frontend\models\CheckinSearch;
+use Yii;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
@@ -38,12 +39,50 @@ class CheckinController extends Controller
      */
     public function actionIndex()
     {
+        // Model de pesquisa: guarda o numero do bilhete escrito no formulário
+        // O load() lê o valor do URL (?CheckinSearch[numero]=...) e põe-no em $searchModel->numero
         $searchModel = new CheckinSearch();
-        $dataProvider = $searchModel->search($this->request->queryParams);
+        $searchModel->load($this->request->queryParams);
+
+        $numero = trim((string) $searchModel->numero);
+        $documento = trim((string) Yii::$app->request->get('documento'));
+
+        $bilhete = null;   // bilhete encontrado
+        $erro = null;
+
+        // Só valida se o utilizador já submeteu o formulário
+        if ($numero !== '') {
+            // Procura o bilhete com aquele número exato
+            $bilhete = Bilhete::findOne(['numero' => $numero]);
+
+
+            // o documento tem de ser o do passageiro desse bilhete.
+            // strcasecmp compara sem distinguir maiúsculas/minúsculas
+            if (!$bilhete || strcasecmp($bilhete->passageiro->numero_documento, $documento) != 0) {
+                $erro = 'Não encontrámos nenhum bilhete com estes dados.';
+                $bilhete = null;
+            } elseif ($bilhete->estado == Bilhete::ESTADO_CANCELADO) {
+                $erro = 'Este bilhete foi cancelado.';
+                $bilhete = null;
+            } else {
+                // O check-in abre 48 h antes e fecha 1 h antes da partida
+                $partida = strtotime($bilhete->voo->hora_partida_prevista);
+                if (!$bilhete->check_in && time() < $partida - 48 * 3600) {
+                    $erro = 'O check-in deste voo só abre a ' . date('d/m/Y \à\s H:i', $partida - 48 * 3600) . '.';
+                    $bilhete = null;
+                } elseif (!$bilhete->check_in && time() > $partida - 3600) {
+                    $erro = 'O check-in deste voo já fechou.';
+                    $bilhete = null;
+                }
+            }
+        }
+
 
         return $this->render('index', [
             'searchModel' => $searchModel,
-            'dataProvider' => $dataProvider,
+            'documento' => $documento,
+            'bilhete' => $bilhete,
+            'erro' => $erro,
         ]);
     }
 
