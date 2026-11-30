@@ -6,48 +6,18 @@ use yii\widgets\ActiveForm;
 
 /** @var yii\web\View $this */
 /** @var frontend\models\CheckinSearch $searchModel */
-/** @var yii\data\ActiveDataProvider $dataProvider */
+/** @var string $documento */
+/** @var common\models\Bilhete|null $bilhete */
+/** @var string|null $erro */
 
 $this->title = 'Check-in online';
 
-// Dados escritos no passo 1 (vêm do URL: ?CheckinSearch[numero]=...&documento=...)
-$numero = trim((string) $searchModel->numero);
-$documento = trim((string) Yii::$app->request->get('documento'));
 
-$bilhete = null;   // bilhete encontrado
-$erro = null;      // mensagem de erro do passo 1
-
-if ($numero !== '') {
-    foreach ($dataProvider->getModels() as $b) {
-        if (strcasecmp($b->numero, $numero) == 0) {
-            $bilhete = $b;
-            break;
-        }
-    }
-
-    if (!$bilhete || strcasecmp($bilhete->passageiro->numero_documento, $documento) != 0) {
-        $erro = 'Não encontrámos nenhum bilhete com estes dados.';
-        $bilhete = null;
-    } elseif ($bilhete->estado == Bilhete::ESTADO_CANCELADO) {
-        $erro = 'Este bilhete foi cancelado.';
-        $bilhete = null;
-    } else {
-        // O check-in abre 48 h antes e fecha 1 h antes da partida
-        $partida = strtotime($bilhete->voo->hora_partida_prevista);
-        if (!$bilhete->check_in && time() < $partida - 48 * 3600) {
-            $erro = 'O check-in deste voo só abre a ' . date('d/m/Y \à\s H:i', $partida - 48 * 3600) . '.';
-            $bilhete = null;
-        } elseif (!$bilhete->check_in && time() > $partida - 3600) {
-            $erro = 'O check-in deste voo já fechou.';
-            $bilhete = null;
-        }
-    }
-}
 ?>
 <div class="bilhete-index ci-wrap">
 
     <?php if (!$bilhete): ?>
-        <!-- PASSO 1 — Identificação sem conta (RF-FO-23) -->
+
         <div class="ci-hero">
             <span class="eyebrow">Abre 48 h antes · fecha 1 h antes</span>
             <h1 class="page-title" style="margin-top: 14px">Check-in <em class="serif" style="color: var(--accent)">online</em></h1>
@@ -118,7 +88,7 @@ if ($numero !== '') {
 
     <?php else: ?>
         <?php $voo = $bilhete->voo; ?>
-        <!-- PASSO 2 — Confirmar dados -->
+        <!-- Confirmar dados -->
         <div style="padding-top: 48px">
             <?= Html::a('<i data-lucide="arrow-left"></i> Voltar', ['index'], ['class' => 'btn btn-text btn-sm', 'style' => 'margin-bottom: 16px']) ?>
             <h1 class="page-title" style="font-size: 44px">Confirme os seus dados</h1>

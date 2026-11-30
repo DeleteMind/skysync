@@ -15,19 +15,6 @@ use yii\bootstrap5\LinkPager;
 
 $this->title = 'Voos';
 
-// Lista de aeroportos para os filtros (id => "LIS · Lisboa")
-$aeroportos = ArrayHelper::map(Aeroporto::find()->orderBy('nome')->all(), 'id', function ($a) {
-    return ($a->codigo_iata ?: $a->codigo) . ' · ' . $a->nome;
-});
-
-// Estado do voo -> cor e texto do badge
-$estados = [
-    Voo::ESTADO_AGENDADO => ['info', 'Agendado'],
-    Voo::ESTADO_PARTIU => ['ok', 'Partiu'],
-    Voo::ESTADO_ATERROU => ['', 'Aterrou'],
-    Voo::ESTADO_ATRASADO => ['warn', 'Atrasado'],
-    Voo::ESTADO_CANCELADO => ['danger', 'Cancelado'],
-];
 ?>
 <div class="voo-index">
 
@@ -83,8 +70,13 @@ $estados = [
                 'dataProvider' => $dataProvider,
                 'itemView' => '_voo',                       // um cartão por voo (views/voo/_voo.php)
                 'viewParams' => ['estados' => $estados],
-                'layout' => "<p class=\"muted\" style=\"margin-bottom: 18px\">{summary}</p>\n<div class=\"stack\">{items}</div>\n<div style=\"margin-top: 24px\">{pager}</div>",
-                'summary' => '<b style="color: var(--ink)">{totalCount}</b> voos encontrados',
+                    'layout' => "{summary}\n<div class=\"stack\">{items}</div>\n<div style=\"margin-top: 24px\">{pager}</div>",
+                    'summary' => '<b style="color: var(--ink)">{totalCount}</b> voos encontrados',
+                    'summaryOptions' => [
+                            'tag' => 'div',
+                            'class' => 'muted voo-summary',
+                            'style' => 'position: sticky; top: 0; z-index: 10; margin: 0 0 18px; padding: 12px 0; background: var(--bg, #0b0f17)',
+                    ],
                 'options' => ['tag' => false],
                 'itemOptions' => ['tag' => false],
                 'pager' => ['class' => LinkPager::class],
