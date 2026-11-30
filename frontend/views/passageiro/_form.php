@@ -12,8 +12,6 @@ use yii\widgets\ActiveForm;
 
     <?php $form = ActiveForm::begin(); ?>
 
-    <?= $form->field($model, 'user_id')->textInput() ?>
-
     <?= $form->field($model, 'nome')->textInput(['maxlength' => true]) ?>
 
     <?= $form->field($model, 'tipo_documento')->dropDownList([ 'cc' => 'Cc', 'passaporte' => 'Passaporte', 'outro' => 'Outro', ], ['prompt' => '']) ?>

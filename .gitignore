@@ -53,4 +53,3 @@ phpunit.phar
 
 # para ignorar todos os ficheiros que terminam com local
 *.local
-SkySync_Mobile.git/
