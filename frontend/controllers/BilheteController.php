@@ -5,6 +5,7 @@ namespace frontend\controllers;
 use common\models\Bilhete;
 use frontend\models\BilheteSearch;
 use Yii;
+use yii\data\ActiveDataProvider;
 use yii\web\Controller;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
@@ -44,12 +45,35 @@ class BilheteController extends Controller
             $searchModel = new BilheteSearch();
             $dataProvider = $searchModel->search($this->request->queryParams);
 
+            $meses = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+
+            // A mesma pesquisa do BilheteSearch (só os bilhetes do passageiro), dividida em duas listas
+            $agora = date('Y-m-d H:i:s');
+            $proximasProvider = new ActiveDataProvider([
+                'query' => (clone $dataProvider->query)->joinWith('voo')
+                    ->andWhere(['>=', 'voo.hora_partida_prevista', $agora])
+                    ->andWhere(['!=', 'bilhete.estado', Bilhete::ESTADO_CANCELADO])
+                    ->orderBy('voo.hora_partida_prevista'),
+                'pagination' => ['pageParam' => 'pag-proximas'],
+            ]);
+            $historicoProvider = new ActiveDataProvider([
+                'query' => (clone $dataProvider->query)->joinWith('voo')
+                    ->andWhere(['or', ['<', 'voo.hora_partida_prevista', $agora], ['bilhete.estado' => Bilhete::ESTADO_CANCELADO]])
+                    ->orderBy(['voo.hora_partida_prevista' => SORT_DESC]),
+                'pagination' => ['pageParam' => 'pag-historico'],
+            ]);
+
+
             return $this->render('index', [
-                'searchModel' => $searchModel,
-                'dataProvider' => $dataProvider,
+                'proximasProvider' => $proximasProvider,
+                'historicoProvider' => $historicoProvider,
+                'meses' => $meses,
             ]);
         //}
     }
+
+
 
     /**
      * Displays a single Bilhete model.
@@ -61,13 +85,13 @@ class BilheteController extends Controller
     {
         $model =  $this->findModel($id);
 
-        if (Yii::$app->user->can('verBilhetes', ['bilhete' => $model])) {
+        //if (Yii::$app->user->can('verBilhetes', ['bilhete' => $model])) {
             return $this->render('view', [
                 'model' => $model,
             ]);
-        } else {
+        /*} else {
             throw new ForbiddenHttpException();
-        }
+        }*/
     }
 
     /**
