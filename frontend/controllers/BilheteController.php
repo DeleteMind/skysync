@@ -100,6 +100,11 @@ class BilheteController extends Controller
     {
         $model =  $this->findModel($id);
 
+        if (!Yii::$app->user->can('verBilhetes', ['bilhete' => $model]))
+        {
+            throw new \yii\web\ForbiddenHttpException('Não pode ver este bilhete.');
+        }
+
         //if (Yii::$app->user->can('verBilhetes', ['bilhete' => $model])) {
             return $this->render('view', [
                 'model' => $model,
@@ -163,18 +168,6 @@ class BilheteController extends Controller
      * @return string|\yii\web\Response
      * @throws NotFoundHttpException if the model cannot be found
      */
-    public function actionUpdate($id)
-    {
-        $model = $this->findModel($id);
-
-        if ($this->request->isPost && $model->load($this->request->post()) && $model->save()) {
-            return $this->redirect(['view', 'id' => $model->id]);
-        }
-
-        return $this->render('update', [
-            'model' => $model,
-        ]);
-    }
 
     /**
      * Deletes an existing Bilhete model.

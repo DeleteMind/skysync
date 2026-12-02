@@ -195,6 +195,12 @@ class RbacController extends Controller
         $editarBilhetes->description = 'Editar qualquer bilhete';
         $auth->add($editarBilhetes);
 
+        $editarBilheteProprio = $auth->createPermission('editarBilhetesProprio');
+        $editarBilheteProprio->description = 'Editar a informação dos seus bilhetes';
+        $editarBilheteProprio->ruleName = $regraDono->name;
+        $auth->add($editarBilheteProprio);
+        $auth->addChild($editarBilheteProprio, $editarBilhetes);
+
         $apagarBilhetes = $auth->createPermission('apagarBilhete');
         $apagarBilhetes->description = 'Apagar qualquer bilhete';
         $auth->add($apagarBilhetes);
