@@ -11,17 +11,17 @@ class RbacController extends Controller
     {
         $auth = Yii::$app->authManager;
 
-        $auth->removeAll(); // apaga tudo, incluindo as atribuições de roles aos utilizadores
+        $auth->removeAll(); // apaga tudo, incluindo as atribuições de roles dos utilizadores
 
-
-        // REGRA: só o dono do bilhete
+        // REGRA: Recebe o bilhete como parâmetro e verifica se o passageiro_id do bilhete é igual ao user_id logado
         $regraDono = new DonoBilheteRule();
         $auth->add($regraDono);
 
 
-        // PERMISSÕES — PASSAGEIRO (Front-Office e App mobile) //
+        //PERMISSÕES — PASSAGEIRO (Front-Office)
 
-        // CRUD dados pessoais
+
+        //CRUD - Dados pessoais
         $verDadosPassageiro = $auth->createPermission('verDadosPassageiro');
         $verDadosPassageiro->description = 'Ver os dados pessoais';
         $auth->add($verDadosPassageiro);
@@ -39,11 +39,25 @@ class RbacController extends Controller
         $auth->add($apagarDadosPassageiro);
 
 
-        // Bilhete
+        //Bilhete próprio (com regra de dono)
         $comprarBilhete = $auth->createPermission('comprarBilhete');
         $comprarBilhete->description = 'Comprar e pagar bilhetes para si e para acompanhantes';
         $auth->add($comprarBilhete);
-        
+
+        $verBilheteProprio = $auth->createPermission('verBilhetesProprio');
+        $verBilheteProprio->description = 'Consultar os seus bilhetes e o histórico de viagens';
+        $verBilheteProprio->ruleName = $regraDono->name;
+        $auth->add($verBilheteProprio);
+
+        $editarBilheteProprio = $auth->createPermission('editarBilhetesProprio');
+        $editarBilheteProprio->description = 'Editar a informação dos seus bilhetes';
+        $editarBilheteProprio->ruleName = $regraDono->name;
+        $auth->add($editarBilheteProprio);
+
+        $apagarBilheteProprio = $auth->createPermission('apagarBilheteProprio');
+        $apagarBilheteProprio->description = 'Apagar um bilhete proprio de um voo que ainda não partiu';
+        $apagarBilheteProprio->ruleName = $regraDono->name;
+        $auth->add($apagarBilheteProprio);  //  aqui guarda na BD
 
         $exportarBilheteProprio = $auth->createPermission('exportarBilheteProprio');
         $exportarBilheteProprio->description = 'Exportar o bilhete';
@@ -51,9 +65,9 @@ class RbacController extends Controller
         $auth->add($exportarBilheteProprio);
 
 
-        // CRUD gerir Bagagem Própria
+        //CRUD - Bagagem própria (com regra de dono)
         $verBagagemPropria = $auth->createPermission('verBagagemPropria');
-        $verBagagemPropria->description = 'Adicionar bagagem dos seus bilhetes';
+        $verBagagemPropria->description = 'Ver bagagem dos seus bilhetes';
         $verBagagemPropria->ruleName = $regraDono->name;
         $auth->add($verBagagemPropria);
 
@@ -73,6 +87,7 @@ class RbacController extends Controller
         $auth->add($apagarBagagemPropria);
 
 
+        //Check-in
         // O check-in SEM conta não usa RBAC: valida nº do bilhete + nº do documento.
         $fazerCheckInProprio = $auth->createPermission('fazerCheckInProprio');
         $fazerCheckInProprio->description = 'Fazer check-in com sessão iniciada';
@@ -80,42 +95,53 @@ class RbacController extends Controller
         $auth->add($fazerCheckInProprio);
 
 
+        //PERMISSÕES — GESTOR OPERACIONAL (Back-Office)
 
-
-        // PERMISSÕES — GESTOR OPERACIONAL (Back-Office) //
-
-
+        //Acesso ao back-office
         $acederBackend = $auth->createPermission('acederBackend');
         $acederBackend->description = 'Autenticar-se no back-office';
         $auth->add($acederBackend);
 
 
-        // CRUD - Bagagem
+        //CRUD - Bilhetes (qualquer bilhete)
+        $verBilhetes = $auth->createPermission('verBilhetes');
+        $verBilhetes->description = 'Ver bilhetes vendidos e passageiros com check-in de um voo';
+        $auth->add($verBilhetes);
+
+        $editarBilhetes = $auth->createPermission('editarBilhetes');
+        $editarBilhetes->description = 'Editar qualquer bilhete';
+        $auth->add($editarBilhetes);
+
+        $apagarBilhetes = $auth->createPermission('apagarBilhetes');
+        $apagarBilhetes->description = 'Apagar qualquer bilhete';
+        $auth->add($apagarBilhetes);
+
+
+        //CRUD - Bagagem (qualquer bagagem)-
         $verBagagem = $auth->createPermission('verBagagem');
-        $verBagagem ->description = 'Adicionar bagagem dos seus bilhetes';
+        $verBagagem ->description = 'Ver bagagem de qualquer bilhete';
         $auth->add($verBagagem );
 
         $adicionarBagagem= $auth->createPermission('adicionarBagagem');
-        $adicionarBagagem->description = 'Adicionar bagagem dos seus bilhetes';
+        $adicionarBagagem->description = 'Adicionar bagagem a qualquer bilhete';
         $auth->add($adicionarBagagem);
 
         $editarBagagem = $auth->createPermission('editarBagagem');
-        $editarBagagem->description = 'Editar bagagem dos seus bilhetes';
+        $editarBagagem->description = 'Editar bagagem de qualquer bilhete';
         $auth->add($editarBagagem);
 
         $apagarBagagem = $auth->createPermission('apagarBagagem');
-        $apagarBagagem->description = 'Apagar bagagem dos seus bilhetes';
+        $apagarBagagem->description = 'Apagar bagagem de qualquer bilhete';
         $auth->add($apagarBagagem);
 
 
-        // CRUD - AEROPORTOS
+        //CRUD - Aeroportos
         $verAeroportos = $auth->createPermission('verAeroportos');
         $verAeroportos->description = 'Ver aeroportos gerados pela API externa';
         $auth->add($verAeroportos);
 
 
-
-        // CRUD - AVIÕES
+        // CRUD - Aviões
         $verAvioes = $auth->createPermission('verAvioes');
         $verAvioes->description = 'Ver o estado de aviões';
         $auth->add($verAvioes);
@@ -132,9 +158,8 @@ class RbacController extends Controller
         $apagarAvioes->description = 'Apagar o estado de aviões';
         $auth->add($apagarAvioes);
 
+        //CRUD - Voos
 
-
-        // CRUD - VOOS
         $verVoos = $auth->createPermission('verVoos');
         $verVoos->description = 'Ver voos';
         $auth->add($verVoos);
@@ -151,9 +176,8 @@ class RbacController extends Controller
         $apagarVoos->description = 'Apagar voos';
         $auth->add($apagarVoos);
 
+        //CRUD - Escalas
 
-
-        // CRUD - ESCALAS
         $verEscalas = $auth->createPermission('verEscalas');
         $verEscalas->description = 'Ver escalas de um voo';
         $auth->add($verEscalas);
@@ -171,52 +195,15 @@ class RbacController extends Controller
         $auth->add($apagarEscalas);
 
 
-        // ter sempre o pai e o filho, ex: editarBilhetes e editarBilhetesPropio
-        // CRUD - BILHETES
-        $verBilhetes = $auth->createPermission('verBilhetes');
-        $verBilhetes->description = 'Ver bilhetes vendidos e passageiros com check-in de um voo';
-        $auth->add($verBilhetes);
-
-        $verBilheteProprio = $auth->createPermission('verBilhetesProprio');
-        $verBilheteProprio->description = 'Consultar os seus bilhetes e o histórico de viagens';
-        $verBilheteProprio->ruleName = $regraDono->name;
-        $auth->add($verBilheteProprio);
-        $auth->addChild($verBilheteProprio, $verBilhetes);
-
-        $editarBilhetes = $auth->createPermission('editarBilhetes');
-        $editarBilhetes->description = 'Editar qualquer bilhete';
-        $auth->add($editarBilhetes);
-
-        $editarBilheteProprio = $auth->createPermission('editarBilhetesProprio');
-        $editarBilheteProprio->description = 'Editar a informação dos seus bilhetes';
-        $editarBilheteProprio->ruleName = $regraDono->name;
-        $auth->add($editarBilheteProprio);
-        $auth->addChild($editarBilheteProprio, $editarBilhetes);
-
-        $apagarBilhetes = $auth->createPermission('apagarBilhete');
-        $apagarBilhetes->description = 'Apagar qualquer bilhete';
-        $auth->add($apagarBilhetes);
-
-
-
-        // VER ESTATISTICAS
+        //Estatísticas
         $verEstatisticas = $auth->createPermission('verEstatisticas');
         $verEstatisticas->description = 'Ver o painel de estatísticas';
         $auth->add($verEstatisticas);
 
 
-
-        // É "filha" de apagarBilhete: quem pode apagar qualquer um também pode apagar o seu.
-        $apagarBilheteProprio = $auth->createPermission('apagarBilheteProprio');
-        $apagarBilheteProprio->description = 'Apagar um bilhete proprio de um voo que ainda não partiu';
-        $apagarBilheteProprio->ruleName = $regraDono->name;
-        $auth->add($apagarBilheteProprio);  //  aqui guarda na BD
-        $auth->addChild($apagarBilheteProprio, $apagarBilhetes);
-
-
-
         // PERMISSÕES — ADMINISTRADOR (Back-Office)
-        // CRUD - Utilizadores
+
+        //CRUD - Utilizadores
         $adicionarUtilizadores = $auth->createPermission('adicionarUtilizadores');
         $adicionarUtilizadores->description = 'Adicionar conta de utilizador';
         $auth->add($adicionarUtilizadores);
@@ -234,8 +221,7 @@ class RbacController extends Controller
         $auth->add($apagarUtilizadores);
 
 
-
-        // CRUD - Atribuicao de perfis (auth-assignment)
+        //CRUD - Atribuição de perfis (auth-assignment)
         $adicionarPerfis = $auth->createPermission('adicionarPerfis');
         $adicionarPerfis->description = 'Adicionar o perfil de um utilizador';
         $auth->add($adicionarPerfis);
@@ -253,15 +239,7 @@ class RbacController extends Controller
         $auth->add($apagarPerfis);
 
 
-
-        /*
-        $monitorizarSistema = $auth->createPermission('monitorizarSistema');
-        $monitorizarSistema->description = 'Monitorizar a disponibilidade da API e o estado da base de dados';
-        $auth->add($monitorizarSistema);
-        */
-
-
-        //CRUD - Companhias
+        //CRUD - Companhias aéreas
         $adicionarCompanhias = $auth->createPermission('adicionarCompanhias');
         $adicionarCompanhias->description = 'Adicionar companhia aéreas';
         $auth->add($adicionarCompanhias);
@@ -279,8 +257,7 @@ class RbacController extends Controller
         $auth->add($apagarCompanhias);
 
 
-
-        // CRUD - Tipos de Bagagem
+        //CRUD - Tipos de bagagem
         $adicionarTiposBagagem = $auth->createPermission('adicionarTiposBagagem');
         $adicionarTiposBagagem->description = 'Adicionar tipo de bagagem';
         $auth->add($adicionarTiposBagagem);
@@ -298,85 +275,137 @@ class RbacController extends Controller
         $auth->add($apagarTiposBagagem);
 
 
+        // Monitorização (desativado)
+        /*
+        $monitorizarSistema = $auth->createPermission('monitorizarSistema');
+        $monitorizarSistema->description = 'Monitorizar a disponibilidade da API e o estado da base de dados';
+        $auth->add($monitorizarSistema);
+        */
 
-        // ROLES
-        // Passageiro (Front-Office + App mobile)
 
+
+        //HIERARQUIA DE PERMISSÕES (próprio → geral)
+        // A permissão "própria" (com regra) é filha da geral:
+        // quem tem a geral pode tudo; quem só tem a própria passa pela regra.
+
+        $auth->addChild($verBilheteProprio, $verBilhetes);
+        $auth->addChild($editarBilheteProprio, $editarBilhetes);
+        $auth->addChild($apagarBilheteProprio, $apagarBilhetes);
+        $auth->addChild($verBagagemPropria, $verBagagem);
+        $auth->addChild($adicionarBagagemPropria, $adicionarBagagem);
+        $auth->addChild($editarBagagemPropria, $editarBagagem);
+        $auth->addChild($apagarBagagemPropria, $apagarBagagem);
+
+
+        //ROLES
+
+
+        //Passageiro (Front-Office)
         $passageiro = $auth->createRole('passageiro');
         $passageiro->description = 'Passageiro';
         $auth->add($passageiro);
+
+        // Dados pessoais
         $auth->addChild($passageiro, $verDadosPassageiro);
         $auth->addChild($passageiro, $adicionarDadosPassageiro);
         $auth->addChild($passageiro, $editarDadosPassageiro);
         $auth->addChild($passageiro, $apagarDadosPassageiro);
+
+        // Bilhetes
         $auth->addChild($passageiro, $comprarBilhete);
         $auth->addChild($passageiro, $apagarBilheteProprio);
         $auth->addChild($passageiro, $verBilheteProprio);
+        $auth->addChild($passageiro, $editarBilheteProprio); // NOVO
         $auth->addChild($passageiro, $exportarBilheteProprio);
+
+        // Bagagem
         $auth->addChild($passageiro, $verBagagemPropria);
         $auth->addChild($passageiro, $adicionarBagagemPropria);
         $auth->addChild($passageiro, $editarBagagemPropria);
         $auth->addChild($passageiro, $apagarBagagemPropria);
+
+        // Check-in
         $auth->addChild($passageiro, $fazerCheckInProprio);
 
-
-        // Gestor Operacional (Back-Office)
-
+        //Gestor Operacional (Back-Office)
         $gestor = $auth->createRole('gestor');
         $gestor->description = 'Gestor Operacional';
         $auth->add($gestor);
+
+        // Acesso
         $auth->addChild($gestor, $acederBackend);
+
+        // Bagagem
         $auth->addChild($gestor, $verBagagem);
         $auth->addChild($gestor, $adicionarBagagem);
         $auth->addChild($gestor, $editarBagagem);
         $auth->addChild($gestor, $apagarBagagem);
+
+        // Aeroportos
         $auth->addChild($gestor, $verAeroportos);
+
+        // Aviões
         $auth->addChild($gestor, $verAvioes);
         $auth->addChild($gestor, $adicionarAvioes);
         $auth->addChild($gestor, $editarAvioes);
         $auth->addChild($gestor, $apagarAvioes);
+
+        // Voos
         $auth->addChild($gestor, $adicionarVoos);
         $auth->addChild($gestor, $verVoos);
         $auth->addChild($gestor, $editarVoos);
         $auth->addChild($gestor, $apagarVoos);
+
+        // Escalas
         $auth->addChild($gestor, $adicionarEscalas);
         $auth->addChild($gestor, $verEscalas);
         $auth->addChild($gestor, $editarEscalas);
         $auth->addChild($gestor, $apagarEscalas);
+
+        // Bilhetes
         $auth->addChild($gestor, $verBilhetes);
         $auth->addChild($gestor, $editarBilhetes);
         $auth->addChild($gestor, $apagarBilhetes);
+
+        // Estatísticas
         $auth->addChild($gestor, $verEstatisticas);
 
 
+        // Administrador (Back-Office): tudo o que o gestor faz + as permissões do admin
 
-        // Administrador (Back-Office): tudo o que o gestor faz + as suas permissões
         $admin = $auth->createRole('admin');
         $admin->description = 'Administrador de sistema';
         $auth->add($admin);
+
+        // Utilizadores
         $auth->addChild($admin, $adicionarUtilizadores);
         $auth->addChild($admin, $verUtilizadores);
         $auth->addChild($admin, $editarUtilizadores);
         $auth->addChild($admin, $apagarUtilizadores);
+
+        // Perfis
         $auth->addChild($admin, $adicionarPerfis);
         $auth->addChild($admin, $verPerfis);
         $auth->addChild($admin, $editarPerfis);
         $auth->addChild($admin, $apagarPerfis);
+
+        // Companhias
         $auth->addChild($admin, $adicionarCompanhias);
         $auth->addChild($admin, $verCompanhias);
         $auth->addChild($admin, $apagarCompanhias);
         $auth->addChild($admin, $editarCompanhias);
+
+        // Tipos de bagagem
         $auth->addChild($admin, $adicionarTiposBagagem);
         $auth->addChild($admin, $verTiposBagagem);
         $auth->addChild($admin, $editarTiposBagagem);
         $auth->addChild($admin, $apagarTiposBagagem);
 
+        // Herança
         $auth->addChild($admin, $gestor); // herda todas as permissões do gestor
 
-
-        // Atribuição de perfis
+        //Atribuição de Perfis: o user com ID 1 irá ser admin e o ID 2 irá ser o gestor
         $auth->assign($admin, 1);
         $auth->assign($gestor, 2);
-
     }
 }

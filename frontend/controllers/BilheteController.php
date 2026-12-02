@@ -178,6 +178,10 @@ class BilheteController extends Controller
      */
     public function actionDelete($id)
     {
+        if (!Yii::$app->user->can('apagarBilheteProprio')) {   // usa o nome da vossa permissão
+            throw new ForbiddenHttpException('Apenas pode apagar bilhetes próprios');
+        }
+
         $this->findModel($id)->delete();
 
         return $this->redirect(['index']);
