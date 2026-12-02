@@ -10,6 +10,9 @@ use yii\web\Controller;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
+use common\models\Bagagem;
+
+use common\models\TipoBagagem;
 
 /**
  * BilheteController implements the CRUD actions for Bilhete model.
@@ -113,11 +116,35 @@ class BilheteController extends Controller
      */
     public function actionCreate()
     {
+        if (!Yii::$app->user->can('comprarBilhete')) {   // usa o nome da vossa permissão
+            throw new ForbiddenHttpException('Não tem acesso');
+        }
+
         $model = new Bilhete();
 
         if ($this->request->isPost) {
-            if ($model->load($this->request->post()) && $model->save()) {
-                return $this->redirect(['view', 'id' => $model->id]);
+            if ($model->load($this->request->post())) {
+
+                // Tipo de bagagem escolhido no form (radio "tipo_bagagem_id")
+                $tipo = TipoBagagem::findOne($this->request->post('tipo_bagagem_id'));
+                $temPorao = $tipo && $tipo->preco > 0;   // a de mão (preço 0) não se guarda
+
+                if ($temPorao) {
+                    $model->preco_total += $tipo->preco;   // total = voo + mala
+                }
+
+                if ($model->save()) {
+                    // Só depois do save() é que o bilhete tem id
+                    if ($temPorao) {
+                        $bagagem = new Bagagem();
+                        $bagagem->bilhete_id = $model->id;
+                        $bagagem->tipo_bagagem_id = $tipo->id;
+                        $bagagem->peso = $tipo->peso_maximo;
+                        $bagagem->preco = $tipo->preco;
+                        $bagagem->save();
+                    }
+                    return $this->redirect(['view', 'id' => $model->id]);
+                }
             }
         } else {
             $model->loadDefaultValues();
@@ -125,6 +152,7 @@ class BilheteController extends Controller
 
         return $this->render('create', [
             'model' => $model,
+            'tiposBagagem' => TipoBagagem::find()->orderBy('preco')->all(),
         ]);
     }
 

@@ -171,34 +171,7 @@ use yii\widgets\DetailView;
                     </div>
                 </div>
             </section>
-
-            <!-- Bagagem disponível (tabela tipo_bagagem) -->
-            <section class="card">
-                <div class="card-head">
-
-                    <h3>Bagagem disponível</h3>
-                    <span class="small subtle">adicionada na compra ou depois</span>
-                </div>
-                <div class="grid g-2">
-                    <?php foreach (TipoBagagem::find()->orderBy('preco')->all() as $tipo): ?>
-                        <div class="row" style="padding: 14px; border: 1px solid var(--line); border-radius: 12px">
-                            <span class="feature-icon" style="width: 38px; height: 38px"><i data-lucide="luggage"></i></span>
-                            <div class="grow">
-                                <b class="small"><?= Html::encode($tipo->nome) ?></b>
-                                <div class="xs subtle">até <?= (float) $tipo->peso_maximo ?> kg</div>
-                            </div>
-                            <b class="small"><?= $tipo->preco > 0 ? number_format((float) $tipo->preco, 2, ',', ' ') . '&nbsp;€' : 'Incluída' ?></b>
-                            <?= Html::a('Adicionar', ['bagagem/create', 'bilhete_id' => $model->id, 'tipo_id' => $tipo->id], [
-                                    'class' => 'btn btn btn-sm',
-                                    'data' => [
-                                            'method'  => 'post',
-                                            'confirm' => 'Adicionar ' . $tipo->nome . ' ao bilhete?',
-                                    ],
-                            ]) ?>
-                        </div>
-                    <?php endforeach ?>
-                </div>
-            </section>
+            
         </div>
 
         <!-- Cartão de compra -->

@@ -4,6 +4,7 @@ use yii\helpers\Html;
 
 /** @var yii\web\View $this */
 /** @var common\models\Bilhete $model */
+/** @var common\models\TipoBagagem[] $tiposBagagem */
 
 $this->title = 'Comprar bilhete';
 ?>
@@ -13,13 +14,14 @@ $this->title = 'Comprar bilhete';
     <div class="stepper">
         <div class="step active"><span class="step-num">1</span>Passageiro</div>
         <span class="step-line"></span>
-        <div class="step active"><span class="step-num">2</span>Pagamento</div>
+        <div class="step active"><span class="step-num">2</span>Bagagem</div>
         <span class="step-line"></span>
-        <div class="step"><span class="step-num">3</span>Bilhete</div>
+        <div class="step active"><span class="step-num">3</span>Pagamento</div>
     </div>
 
     <?= $this->render('_form', [
-        'model' => $model,
+            'model' => $model,
+            'tiposBagagem' => $tiposBagagem,   // ← passa os tipos ao _form
     ]) ?>
 
 </div>
