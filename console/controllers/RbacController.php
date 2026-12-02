@@ -44,14 +44,6 @@ class RbacController extends Controller
         $comprarBilhete->description = 'Comprar e pagar bilhetes para si e para acompanhantes';
         $auth->add($comprarBilhete);
         
-        /*
-        $apagarBilheteProprio = $auth->createPermission('apagarBilheteProprio');
-        $apagarBilheteProprio->description = 'Apagar bilhetes para si e para acompanhantes';
-        $apagarBilheteProprio->ruleName = $regraDono->name;
-        $auth->add($apagarBilheteProprio);
-        */
-
-
 
         $exportarBilheteProprio = $auth->createPermission('exportarBilheteProprio');
         $exportarBilheteProprio->description = 'Exportar o bilhete';
@@ -194,6 +186,12 @@ class RbacController extends Controller
         $editarBilhetes = $auth->createPermission('editarBilhetes');
         $editarBilhetes->description = 'Editar qualquer bilhete';
         $auth->add($editarBilhetes);
+
+        $editarBilheteProprio = $auth->createPermission('editarBilhetesProprio');
+        $editarBilheteProprio->description = 'Editar a informação dos seus bilhetes';
+        $editarBilheteProprio->ruleName = $regraDono->name;
+        $auth->add($editarBilheteProprio);
+        $auth->addChild($editarBilheteProprio, $editarBilhetes);
 
         $apagarBilhetes = $auth->createPermission('apagarBilhete');
         $apagarBilhetes->description = 'Apagar qualquer bilhete';

@@ -7,6 +7,7 @@ use yii\widgets\ActiveForm;
 
 /** @var yii\web\View $this */
 /** @var common\models\Bilhete $model */
+/** @var common\models\TipoBagagem[] $tiposBagagem */   // NOVO: vem do actionCreate
 /** @var yii\widgets\ActiveForm $form */
 
 // O voo vem do botão "Comprar" do detalhe do voo: /bilhete/create?voo_id=1
@@ -50,6 +51,8 @@ $iata = fn($a) => $a->codigo_iata ?: $a->codigo;
     }
     ?>
     <div class="bilhete-form checkout">
+
+        <!-- ===== COLUNA DA ESQUERDA: o formulário ===== -->
         <div>
             <?php $form = ActiveForm::begin(['id' => 'form-compra']); ?>
 
@@ -82,7 +85,23 @@ $iata = fn($a) => $a->codigo_iata ?: $a->codigo;
                 </div>
             </div>
 
-            <!-- PASSO 2 — Pagamento (RF-FO-15) — só visual, não é guardado -->
+            <!-- NOVO: PASSO 2 — Bagagem (RF-FO-18) — dentro do form para ser enviado -->
+            <h2 class="page-title" style="font-size: 36px; margin: 40px 0 8px">Bagagem</h2>
+            <p class="muted" style="margin-bottom: 20px">A bagagem de mão está incluída. Escolha se quer levar mala de porão.</p>
+            <div class="stack" style="--gap: 10px">
+                <?php foreach ($tiposBagagem as $tipo): ?>
+                    <label class="option-card">
+                        <input type="radio" name="tipo_bagagem_id" value="<?= $tipo->id ?>" <?= $tipo->preco == 0 ? 'checked' : '' ?> />
+                        <div class="grow">
+                            <b><?= Html::encode($tipo->nome) ?></b>
+                            <div class="small subtle">Até <?= (float) $tipo->peso_maximo ?> kg</div>
+                        </div>
+                        <b><?= $tipo->preco == 0 ? 'Incluída' : '+ ' . $euros($tipo->preco) ?></b>
+                    </label>
+                <?php endforeach ?>
+            </div>
+
+            <!-- PASSO 3 — Pagamento (RF-FO-15) — só visual, não é guardado -->
             <h2 class="page-title" style="font-size: 36px; margin: 40px 0 8px">Pagamento</h2>
             <p class="muted" style="margin-bottom: 20px">Pagamento simulado: não guardamos dados de cartão.</p>
             <div class="stack" style="--gap: 10px">
@@ -105,13 +124,14 @@ $iata = fn($a) => $a->codigo_iata ?: $a->codigo;
 
             <div class="row between" style="margin-top: 32px">
                 <?= Html::a('<i data-lucide="arrow-left"></i> Voltar', ['/voo/view', 'id' => $voo->id], ['class' => 'btn btn-text']) ?>
-                <?= Html::submitButton('Pagar ' . $euros($model->preco_total) . ' <i data-lucide="arrow-right"></i>', ['class' => 'btn btn-accent btn-lg']) ?>
+                <!-- NOVO: sem preço no botão (o total com a mala é calculado no controller) -->
+                <?= Html::submitButton('Pagar <i data-lucide="arrow-right"></i>', ['class' => 'btn btn-accent btn-lg']) ?>
             </div>
 
             <?php ActiveForm::end(); ?>
         </div>
 
-        <!-- Resumo (RF-FO-14) -->
+        <!-- ===== COLUNA DA DIREITA: Resumo (RF-FO-14) ===== -->
         <aside class="card summary">
             <div class="row between">
                 <span class="eyebrow">O seu voo</span>
@@ -143,10 +163,11 @@ $iata = fn($a) => $a->codigo_iata ?: $a->codigo;
                 <b><?= $euros($voo->preco_base) ?></b>
             </div>
             <div class="summary-total">
-                <span style="font-weight: 600">Total</span>
+                <span style="font-weight: 600">Voo</span>
                 <span class="price"><?= $euros($model->preco_total) ?></span>
             </div>
-            <p class="xs subtle" style="margin-top: 10px">A bagagem de porão pode ser adicionada depois, no bilhete.</p>
+            <!-- NOVO: substitui a frase antiga -->
+            <p class="xs subtle" style="margin-top: 10px">A mala de porão escolhida é somada ao total no pagamento.</p>
         </aside>
     </div>
 <?php endif ?>

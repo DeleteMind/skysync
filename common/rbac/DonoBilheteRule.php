@@ -19,9 +19,7 @@ class DonoBilheteRule extends Rule
             return false;
         }
 
-
         $bilhete = $params['bilhete'];
-
 
         // Se o bilhete guardar quem o comprou (necessário para os acompanhantes)
         if ($bilhete->hasAttribute('passageiro_id')) {
