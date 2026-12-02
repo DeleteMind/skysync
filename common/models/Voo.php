@@ -38,6 +38,7 @@ class Voo extends \yii\db\ActiveRecord
     const ESTADO_ATERROU = 'aterrou';
     const ESTADO_ATRASADO = 'atrasado';
     const ESTADO_CANCELADO = 'cancelado';
+    const ESTADO_EMBARQUE = 'embarque';
 
     /**
      * {@inheritdoc}
@@ -53,9 +54,10 @@ class Voo extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
-            [['hora_partida', 'hora_chegada', 'porta_embarque'], 'default', 'value' => null],
+            [['porta_embarque'], 'default', 'value' => null],
             [['estado'], 'default', 'value' => 'agendado'],
-            [['numero', 'aviao_id', 'aeroporto_origem_id', 'aeroporto_destino_id', 'hora_partida_prevista', 'hora_chegada_prevista', 'preco_base'], 'required'],
+            [['numero', 'aviao_id', 'aeroporto_origem_id', 'aeroporto_destino_id', 'hora_partida', 'hora_chegada',
+                'hora_partida_prevista', 'hora_chegada_prevista', 'preco_base'], 'required'],
             [['aviao_id', 'aeroporto_origem_id', 'aeroporto_destino_id'], 'integer'],
             [['hora_partida', 'hora_chegada', 'hora_partida_prevista', 'hora_chegada_prevista'], 'safe'],
             [['preco_base'], 'number'],
@@ -68,10 +70,36 @@ class Voo extends \yii\db\ActiveRecord
             [['aviao_id'], 'exist', 'skipOnError' => true, 'targetClass' => Aviao::class, 'targetAttribute' => ['aviao_id' => 'id']],
             ['aeroporto_destino_id', 'compare', 'compareAttribute' => 'aeroporto_origem_id', 'operator' => '!=',
                 'message' => 'O destino tem de ser diferente da origem.'],
-            ['hora_chegada', 'compare', 'compareAttribute' => 'hora_partida', 'operator' => '>', 'type' => 'string',
-                'message' => 'A chegada tem de ser depois da partida.'],
+            // a chegada tem de ser depois da partida mas pode ser no mesmo dia
+            ['hora_chegada', 'validarChegada'],
         ];
     }
+
+
+    // metodo usado nas rules para comparar a hora de chegada e partida
+    public function validarChegada()
+    {
+        // a chegada tem de ser depois da partida, strtotime converte a data num numero em segundos
+        if (strtotime($this->hora_chegada) <= strtotime($this->hora_partida)) {
+            $this->addError('hora_chegada', 'A hora de chegada tem de ser depois da hora de partida');
+        }
+
+        // a chegada prevista tem de ser depois da partida prevista
+        if (strtotime($this->hora_chegada_prevista) <= strtotime($this->hora_partida_prevista)) {
+            $this->addError('hora_chegada_prevista', 'A hora chegada prevista tem de ser depois da hora de partida prevista');
+        }
+
+        // a partida prevista não pode ser antes da partida real
+        if (strtotime($this->hora_partida_prevista) < strtotime($this->hora_partida)) {
+            $this->addError('hora_partida_prevista', 'A partida prevista não pode ser antes da partida real');
+        }
+
+        // a chegada prevista não pode ser antes da chegada real
+        if (strtotime($this->hora_chegada_prevista) < strtotime($this->hora_chegada)) {
+            $this->addError('hora_chegada_prevista', 'A chegada prevista não pode ser antes da chegada real');
+        }
+    }
+
 
     /**
      * {@inheritdoc}
@@ -153,6 +181,7 @@ class Voo extends \yii\db\ActiveRecord
     {
         return [
             self::ESTADO_AGENDADO => 'agendado',
+            self::ESTADO_EMBARQUE => 'embarque',
             self::ESTADO_PARTIU => 'partiu',
             self::ESTADO_ATERROU => 'aterrou',
             self::ESTADO_ATRASADO => 'atrasado',

@@ -16,6 +16,13 @@ use yii\widgets\ActiveForm;
     <?php $form = ActiveForm::begin(); ?>
 
 
+    <!-- para colocar os erros a vermelho -->
+    <?= $form->errorSummary($model, [
+            'header' => '<strong><i class="fas fa-exclamation-triangle"></i> Corrija os seguintes erros:</strong>',
+            'class' => 'alert alert-danger',
+    ]) ?>
+
+
     <!-- isNewRecord verifica se o objeto ja existe na BD, true para o create, false para o update -->
     <?php if($model->isNewRecord): ?>
         <?= $form->field($model, 'bilhete_id')->dropDownList(

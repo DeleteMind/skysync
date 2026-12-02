@@ -23,6 +23,12 @@ use common\models\Aeroporto;
 
     <?php $form = ActiveForm::begin(); ?>
 
+    <!-- para colocar os erros a vermelho -->
+    <?= $form->errorSummary($model, [
+            'header' => '<strong><i class="fas fa-exclamation-triangle"></i> Corrija os seguintes erros:</strong>',
+            'class' => 'alert alert-danger',
+    ]) ?>
+
 
     <?php if($model->isNewRecord): ?>
         <?= $form->field($model, 'voo_id')

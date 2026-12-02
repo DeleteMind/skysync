@@ -13,6 +13,12 @@ use yii\widgets\ActiveForm;
 
     <?php $form = ActiveForm::begin(); ?>
 
+    <!-- para colocar os erros a vermelho -->
+    <?= $form->errorSummary($model, [
+            'header' => '<strong><i class="fas fa-exclamation-triangle"></i> Corrija os seguintes erros:</strong>',
+            'class' => 'alert alert-danger',
+    ]) ?>
+
     <!-- vai buscar as constantes definidas ao common/models/user -->
     <?= $form->field($model, 'status')->dropDownList([
         User::STATUS_ACTIVE => 'Ativo',

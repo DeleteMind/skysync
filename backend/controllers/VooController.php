@@ -98,8 +98,15 @@ class VooController extends Controller
         $model = new Voo();
 
         if ($this->request->isPost) {
-            if ($model->load($this->request->post()) && $model->save()) {
-                return $this->redirect(['view', 'id' => $model->id]);
+            if ($model->load($this->request->post())) {
+
+                // assim ao criar um voo, as horas partida e chegada sao iguais as previstas
+                $model->hora_partida_prevista = $model->hora_partida;
+                $model->hora_chegada_prevista = $model->hora_chegada;
+
+                if ($model->save()) {
+                    return $this->redirect(['view', 'id' => $model->id]);
+                }
             }
         } else {
             $model->loadDefaultValues();

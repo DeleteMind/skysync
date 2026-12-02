@@ -17,6 +17,12 @@ $companhias = ArrayHelper::map(CompanhiaAerea::find()->orderBy('nome')->all(), '
 
     <?php $form = ActiveForm::begin(); ?>
 
+    <!-- para colocar os erros a vermelho -->
+    <?= $form->errorSummary($model, [
+            'header' => '<strong><i class="fas fa-exclamation-triangle"></i> Corrija os seguintes erros:</strong>',
+            'class' => 'alert alert-danger',
+    ]) ?>
+
     <?= $form->field($model, 'matricula')->textInput(['maxlength' => true]) ?>
 
     <?= $form->field($model, 'modelo')->textInput(['maxlength' => true]) ?>

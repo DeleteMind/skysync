@@ -3,7 +3,6 @@
 use yii\helpers\Html;
 use yii\helpers\ArrayHelper;
 use yii\widgets\ActiveForm;
-
 use common\models\Aviao;
 use common\models\Aeroporto;
 
@@ -13,47 +12,74 @@ use common\models\Aeroporto;
 /** @var common\models\Aeroporto $model */
 /** @var yii\widgets\ActiveForm $form */
 
-    $avioes = ArrayHelper::map(Aviao::find()->where(['estado' => 'ativo'])->all(), 'id',
-        fn($a) => $a->matricula . ' — ' . $a->modelo);
+    $avioes = ArrayHelper::map(
+        Aviao::find()->where(['estado' => 'ativo'])->all(),
+        'id',
+        fn($a) => $a->matricula . ' — ' . $a->modelo
+    );
 
 
     $aeroportos = ArrayHelper::map(
-        Aeroporto::find()->where(['not', ['codigo_iata' => null]])->orderBy('nome')->all(), 'id',
-        fn($a) => $a->codigo_iata . ' — ' . $a->nome);
+        Aeroporto::find()->where(['not', ['codigo_iata' => null]])->orderBy('nome')->all(),
+        'id',
+        fn($a) => $a->codigo_iata . ' — ' . $a->nome
+    );
 
-?>
+    ?>
 
 <div class="voo-form">
 
     <?php $form = ActiveForm::begin(); ?>
 
-    <?= $form->field($model, 'numero')->textInput(['maxlength' => true]) ?>
+    <!-- para colocar os erros a vermelho -->
+    <?= $form->errorSummary($model, [
+            'header' => '<strong><i class="fas fa-exclamation-triangle"></i> Corrija os seguintes erros:</strong>',
+            'class' => 'alert alert-danger',
+    ]) ?>
 
-    <?= $form->field($model, 'aviao_id')->dropDownList($avioes, ['prompt' => 'Escolha o avião']) ?>
 
-    <?= $form->field($model, 'aeroporto_origem_id')->dropDownList($aeroportos, ['prompt' =>  'Origem']) ?>
+    <?= $form->field($model, 'numero')->textInput(['maxlength' => true])
+            ->label('Número do Voo') ?>
 
-    <?= $form->field($model, 'aeroporto_destino_id')->dropDownList($aeroportos, ['prompt' => 'Destino']) ?>
+    <?= $form->field($model, 'aviao_id')->dropDownList($avioes, ['prompt' => 'Escolha o avião'])
+            ->label('Avião') ?>
 
-    <?= $form->field($model, 'hora_partida')->input('datetime-local') ?>
+    <?= $form->field($model, 'aeroporto_origem_id')->dropDownList($aeroportos, ['prompt' =>  'Origem'])
+            ->label('Aeroporto Origem') ?>
 
-    <?= $form->field($model, 'hora_chegada')->input('datetime-local') ?>
+    <?= $form->field($model, 'aeroporto_destino_id')->dropDownList($aeroportos, ['prompt' => 'Destino'])
+            ->label('Aeroporto Destino') ?>
 
-    <?= $form->field($model, 'hora_partida_prevista')->input('datetime-local')  ?>
+    <?= $form->field($model, 'hora_partida')->input('datetime-local', [
+            'value' => $model->hora_partida ? date('Y-m-d\TH:i', strtotime($model->hora_partida)) : null,]) ?>
 
-    <?= $form->field($model, 'hora_chegada_prevista')->input('datetime-local')  ?>
+    <?= $form->field($model, 'hora_chegada')->input('datetime-local', [
+            'value' => $model->hora_chegada ? date('Y-m-d\TH:i', strtotime($model->hora_chegada)) : null,]) ?>
 
-    <?= $form->field($model, 'preco_base')->textInput(['maxlength' => true]) ?>
+
+
+    <?php if (!$model->isNewRecord): ?>
+        <?= $form->field($model, 'hora_partida_prevista')->input('datetime-local', [
+                'value' => $model->hora_partida_prevista ? date('Y-m-d\TH:i', strtotime($model->hora_partida_prevista)) : null,]) ?>
+
+        <?= $form->field($model, 'hora_chegada_prevista')->input('datetime-local', [
+                'value' => $model->hora_chegada_prevista ? date('Y-m-d\TH:i', strtotime($model->hora_chegada_prevista)) : null,]) ?>
+    <?php endif; ?>
+
+
+
+    <?= $form->field($model, 'preco_base')->textInput(['maxlength' => true])
+            ->label('Preço') ?>
 
     <?= $form->field($model, 'estado')->dropDownList([
             'agendado' => 'Agendado', 'embarque' => 'Embarque', 'partiu' => 'Partiu',
             'aterrou' => 'Aterrou', 'atrasado' => 'Atrasado', 'cancelado' => 'Cancelado',
     ]) ?>
 
-    <?= $form->field($model, 'porta_embarque')->textInput(['maxlength' => true]) ?>
+    <?= $form->field($model, 'porta_embarque')->textInput(['maxlength' => true])->label('Porta de Embarque') ?>
 
     <div class="form-group">
-        <?= Html::submitButton('Save', ['class' => 'btn btn-success']) ?>
+        <?= Html::submitButton('Guardar', ['class' => 'btn btn-success']) ?>
     </div>
 
     <?php ActiveForm::end(); ?>
