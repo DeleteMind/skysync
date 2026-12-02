@@ -21,6 +21,7 @@ $this->params['breadcrumbs'][] = $this->title;
     <?= GridView::widget([
         'dataProvider' => $dataProvider,
         'filterModel' => $searchModel,
+            'pager' => ['class' => \yii\bootstrap4\LinkPager::class],
         'columns' => [
             //['class' => 'yii\grid\SerialColumn'],
 
