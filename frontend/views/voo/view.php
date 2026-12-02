@@ -175,6 +175,7 @@ use yii\widgets\DetailView;
             <!-- Bagagem disponível (tabela tipo_bagagem) -->
             <section class="card">
                 <div class="card-head">
+
                     <h3>Bagagem disponível</h3>
                     <span class="small subtle">adicionada na compra ou depois</span>
                 </div>
@@ -187,6 +188,13 @@ use yii\widgets\DetailView;
                                 <div class="xs subtle">até <?= (float) $tipo->peso_maximo ?> kg</div>
                             </div>
                             <b class="small"><?= $tipo->preco > 0 ? number_format((float) $tipo->preco, 2, ',', ' ') . '&nbsp;€' : 'Incluída' ?></b>
+                            <?= Html::a('Adicionar', ['bagagem/create', 'bilhete_id' => $model->id, 'tipo_id' => $tipo->id], [
+                                    'class' => 'btn btn btn-sm',
+                                    'data' => [
+                                            'method'  => 'post',
+                                            'confirm' => 'Adicionar ' . $tipo->nome . ' ao bilhete?',
+                                    ],
+                            ]) ?>
                         </div>
                     <?php endforeach ?>
                 </div>
