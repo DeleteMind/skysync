@@ -57,7 +57,7 @@ use common\models\Aeroporto;
             'value' => $model->hora_chegada ? date('Y-m-d\TH:i', strtotime($model->hora_chegada)) : null,]) ?>
 
 
-
+    <!-- se não for uma criação de um voo entra no if-->
     <?php if (!$model->isNewRecord): ?>
         <?= $form->field($model, 'hora_partida_prevista')->input('datetime-local', [
                 'value' => $model->hora_partida_prevista ? date('Y-m-d\TH:i', strtotime($model->hora_partida_prevista)) : null,]) ?>
