@@ -14,7 +14,7 @@ return [
     'bootstrap' => ['log'],
     'modules' => [
 
-        //Ligação da API no backend
+        //Registar o module da API
 
          'api' => [ 'class' => 'backend\modules\api\ModuleAPI', ],
     ],
