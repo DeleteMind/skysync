@@ -19,6 +19,7 @@ class ModuleAPI extends \yii\base\Module
     {
         parent::init();
 
-        // custom initialization code goes here
+        // Desligar as sessions para modulo api (stateless!):
+        \Yii::$app->user->enableSession = false;
     }
 }
