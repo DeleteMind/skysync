@@ -59,6 +59,7 @@ return [
                     'class' => 'yii\rest\UrlRule',
                     'controller' => ['api/bilhete','api/voo','api/user', 'api/passageiro', 'api/bagagem', 'api/tipo-bagagem'],
                     'pluralize' => true,
+                    //tendo o true dá para fazer as chamadas tanto com o plural como o inverso
                 ],
             ],
         ],
