@@ -57,13 +57,25 @@ return [
                 //Registar as rotas dos controladores (modules/api/controllers/...)
                 [
                     'class' => 'yii\rest\UrlRule',
-                    'controller' => ['api/bilhete','api/voo','api/user', 'api/passageiro', 'api/bagagem', 'api/tipo-bagagem'],
+                    'controller' => ['api/bilhete','api/user', 'api/passageiro', 'api/bagagem', 'api/tipo-bagagem'],
                     'pluralize' => true,
                     //tendo o true dá para fazer as chamadas tanto com o plural como o inverso
                 ],
+
+                [
+                    'class' => 'yii\rest\UrlRule',
+                    'controller' => ['api/voo'],
+                    //Para os extraPatterns tem de se usar o plural se true e o singular se false
+                    'pluralize' => true,
+
+                    //EXTRA-PATTERNS dos Voos
+                    'extraPatterns' => [
+                        'GET {id}/escalas' => 'escalas',
+                        'GET pesquisar'    => 'pesquisar',
+                    ],
+                ],
             ],
         ],
-
     ],
     'params' => $params,
 ];
