@@ -57,7 +57,7 @@ return [
                 //Registar o controlador Bilhetes (modules/api/controllers/BilheteController)
                 [
                     'class' => 'yii\rest\UrlRule',
-                    'controller' => 'api/bilhete',
+                    'controller' => 'api/bilhete','api/voo','api/user',
                     'pluralize' => true,
                 ],
             ],
