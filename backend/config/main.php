@@ -54,10 +54,10 @@ return [
             'showScriptName' => false,
             'rules' => [
 
-                //Registar o controlador Bilhetes (modules/api/controllers/BilheteController)
+                //Registar as rotas dos controladores (modules/api/controllers/...)
                 [
                     'class' => 'yii\rest\UrlRule',
-                    'controller' => 'api/bilhete','api/voo','api/user',
+                    'controller' => ['api/bilhete','api/voo','api/user', 'api/passageiro', 'api/bagagem', 'api/tipo-bagagem'],
                     'pluralize' => true,
                 ],
             ],
