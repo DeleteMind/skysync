@@ -12,10 +12,20 @@ return [
     'basePath' => dirname(__DIR__),
     'controllerNamespace' => 'backend\controllers',
     'bootstrap' => ['log'],
-    'modules' => [],
+    'modules' => [
+
+        //Ligação da API no backend
+
+         'api' => [ 'class' => 'backend\modules\api\ModuleAPI', ],
+    ],
     'components' => [
         'request' => [
             'csrfParam' => '_csrf-backend',
+
+            // Permite ao Yii ler bodies JSON recebidos (POST/PUT) via Yii::$app->request->post()
+            'parsers' => [
+                'application/json' => 'yii\web\JsonParser',
+            ],
         ],
         'user' => [
             'identityClass' => \common\models\User::class,
@@ -43,6 +53,13 @@ return [
             'enablePrettyUrl' => true,
             'showScriptName' => false,
             'rules' => [
+
+                //Registar o controlador Bilhetes (modules/api/controllers/BilheteController)
+                [
+                    'class' => 'yii\rest\UrlRule',
+                    'controller' => 'api/bilhete',
+                    'pluralize' => true,
+                ],
             ],
         ],
 
