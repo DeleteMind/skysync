@@ -14,9 +14,9 @@ use yii\grid\GridView;
 
 $this->title = 'Aviões';
 $this->params['breadcrumbs'][] = $this->title;
+
 ?>
 <div class="aviao-index">
-
 
     <?php // echo $this->render('_search', ['model' => $searchModel]); ?>
 
@@ -25,20 +25,19 @@ $this->params['breadcrumbs'][] = $this->title;
     </p>
 
     <?= GridView::widget([
-        'dataProvider' => $dataProvider,
-        'filterModel' => $searchModel,
-        'columns' => [
-           // ['class' => 'yii\grid\SerialColumn'],
 
-            //'id',
+        'dataProvider' => $dataProvider,
+        'filterModel' => $searchModel, //Ativa a linha de filtros
+        'columns' => [
+
             'matricula',
             'modelo',
             'capacidade',
 
                 [
-                        'attribute' => 'companhia_aerea_id',   // o filtro e a ordenação usam este atributo
+                        'attribute' => 'companhia_aerea_id',   // usado para filtrar e ordenar
                         'label' => 'Companhia',
-                        'value' => 'companhiaAerea.nome',      // mas o que se mostra é o nome
+                        'value' => 'companhiaAerea.nome',      // percorre a relação getCompanhiaAerea() e mostra o nome
                         'filter' => ArrayHelper::map(
                                 CompanhiaAerea::find()->orderBy('nome')->all(), 'id', 'nome'
                         ),
@@ -47,17 +46,31 @@ $this->params['breadcrumbs'][] = $this->title;
 
                 [
                         'attribute' => 'estado',
-                        //o fn é uma forma curta de escrever uma função
-                    //fn = function depois os parâmetros o => é a palavra devolve e
-                    // e depois ucfirst torna a primeira letra do estado em Maiúsculas
-                        'value' => fn($model) => ucfirst($model->estado),
+
+                        //Sem isto aparecia o texto "<span...>". Impede ao Yii de escapar o HTML
+                        'format' => 'raw',
+
+                        'value' => function($model)
+                        { return match ($model->estado)
+
+                            //O match compara $model->estado com cada caso através do === e devolve o primeiro resultado que coincidir
+
+                        {
+                            Aviao::ESTADO_ATIVO      => Html::tag('span', 'Ativo', ['class' => 'badge badge-success']),
+                            Aviao::ESTADO_MANUTENCAO => Html::tag('span', 'Em manutenção', ['class' => 'badge badge-warning']),
+                            Aviao::ESTADO_INATIVO    => Html::tag('span', 'Inativo', ['class' => 'badge badge-danger']),
+                            default                  => Html::tag('span', 'Desconhecido', ['class' => 'badge badge-secondary']),
+                        };
+                        },
                         'filter' => Aviao::optsEstado(),
                         'filterInputOptions' => ['class' => 'form-control', 'prompt' => 'Todos'],
                 ],
 
+            //Botões de ação por linha
+
                 [
                         'class' => ActionColumn::class,
-                        'template' => '{view} {update}',
+                        'template' => '{view} {update}', //Apenas view e update, na lógica de negócio não se apaga o registo de um avião, este passa só para inativo
                         'urlCreator' => function ($action, Aviao $model, $key, $index, $column) {
                             return Url::toRoute([$action, 'id' => $model->id]);
                         },
