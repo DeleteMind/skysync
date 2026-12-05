@@ -85,27 +85,41 @@ class EscalaController extends Controller
             throw new ForbiddenHttpException("Não tem acesso");
         }
 
+        // lê o 'voo_id' do endereço ex.: /escala/create?voo_id=7,
+        // que vem do botão "Criar Escala" na página do voo
         $vooId = $this->request->get('voo_id');
 
+        // Se  $vooId vier a null(não vier o endereço ou não existir na tabela voo) manda uma mensagem de erro
         // só deixa criar escala se vier um voo que exista
         if (Voo::findOne($vooId) === null) {
             throw new NotFoundHttpException('Voo não encontrado.');
         }
 
+        // Cria um novo modelo da escala
         $model = new Escala();
+        // Dá ao voo_id do modelo criado o mesmo id gravado na variavel $vooId ou seja liga a nova escala ao voo que veio no endereço
         $model->voo_id = $vooId;
 
+        // verifica se o formulário foi enviado quando clicamos em no botão save na view create, o pedido é POST e entra no if
         if ($this->request->isPost) {
+            // preenche o $model com os valores do formulário (aeroporto, ordem, horas)
             if ($model->load($this->request->post())) {
 
+                // começa uma transação: as alterações seguintes só ficam gravadas com commit()
+                // e são todas desfeitas com rollBack() se algo correr mal
                 $transaction = Yii::$app->db->beginTransaction();
 
+
+                // procura na tabela Escala onde 'voo_id' == ao voo_id do modelo novo e se as ordens são iguais
                 // só empurra se já existir uma escala com esta ordem neste voo
                 $ocupada = Escala::find()
                     ->where(['voo_id' => $model->voo_id, 'ordem' => $model->ordem])
                     ->exists();
 
+                // se a variavel $ocupada devolver true quere dizer que o que tanto o voo_id como a ordem são iguais
+                // se a ordem já estiver ocupada, é preciso abrir espaço para a nova escala
                 if ($ocupada) {
+                    // escalas deste voo com ordem igual ou maior à nova, da maior para a menor
                     // escalas deste voo com ordem igual ou maior à nova, da maior para a menor
                     $escalas = Escala::find()
                         ->where(['voo_id' => $model->voo_id])
@@ -113,7 +127,8 @@ class EscalaController extends Controller
                         ->orderBy(['ordem' => SORT_DESC])
                         ->all();
 
-                    // empurrar cada uma +1
+                    // empurra cada uma +1, começando pela maior,
+                    // para nunca ficarem duas escalas com a mesma ordem
                     foreach ($escalas as $escala) {
                         $escala->ordem = $escala->ordem + 1;
                         $escala->save(false);
