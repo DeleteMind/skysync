@@ -74,12 +74,6 @@ return [
                         'GET pesquisar'    => 'pesquisar',
                     ],
                 ],
-
-                [
-                    'class' => 'yii\rest\UrlRule',
-                    'controller' => ['api/bagagem'],
-                    'pluralize' => true,
-                ],
             ],
         ],
     ],
