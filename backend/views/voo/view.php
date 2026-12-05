@@ -77,6 +77,14 @@ $this->params['breadcrumbs'][] = $this->title;
                     <!-- NOVO: botão para editar esta escala -->
                     <td>
                             <?= Html::a('Editar', ['escala/update', 'id' => $escala->id], ['class' => 'btn btn-primary btn-sm']) ?>
+
+                            <?= Html::a('Apagar', ['escala/delete', 'id' => $escala->id], [
+                                    'class' => 'btn btn-danger btn-sm',
+                                    'data' => [
+                                            'confirm' => 'Tem a certeza que quer apagar esta escala?',
+                                            'method' => 'post',
+                                    ],
+                            ]) ?>
                     </td>
                 </tr>
                 </tr>

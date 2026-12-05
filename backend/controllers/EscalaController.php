@@ -241,8 +241,7 @@ class EscalaController extends Controller
 
         $transaction->commit();
 
-        // voltar ao criar escala com o mesmo voo, como no create e no update
-        return $this->redirect(['create', 'voo_id' => $vooId]);
+        return $this->redirect(['voo/view', 'id' => $vooId]);
     }
 
     /**

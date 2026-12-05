@@ -75,7 +75,6 @@ use common\models\Aeroporto;
                     <th>Aeroporto</th>
                     <th>Partida</th>
                     <th>Chegada</th>
-                    <th>Ações</th>   <!-- NOVO -->
                 </tr>
 
                 <?php foreach ($model->voo->escalas as $escala): ?>
@@ -85,16 +84,6 @@ use common\models\Aeroporto;
                         <td><?= $escala->hora_partida ?></td>
                         <td><?= $escala->hora_chegada ?></td>
 
-                        <!-- NOVO: botão para apagar esta escala -->
-                        <td>
-                            <?= Html::a('Apagar', ['delete', 'id' => $escala->id], [
-                                    'class' => 'btn btn-danger btn-sm',
-                                    'data' => [
-                                            'confirm' => 'Tem a certeza que quer apagar esta escala?',
-                                            'method' => 'post',
-                                    ],
-                            ]) ?>
-                        </td>
                     </tr>
                 <?php endforeach; ?>
             </table>
