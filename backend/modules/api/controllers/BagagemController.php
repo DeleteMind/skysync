@@ -59,7 +59,7 @@ class BagagemController extends ActiveController
 
 
     // $model = a mala da BD (no update/delete), no create vem null
-    public function checkAccess($action, $model = null, $params = [])
+    public function checkAccess($action, $model = null, $params = [])   // action->acao vai fazer, model, registo da bd a mala é opcionional null
     {
         // Vai buscar o passageiro do utilizador que fez login
         $passageiro = Passageiro::findOne(['user_id' => \Yii::$app->user->id]);
