@@ -355,12 +355,11 @@ class Voo extends \yii\db\ActiveRecord
 
 
     // gera o número do voo, código da companhia + 4 dígitos (ex: TP1003)
-    // voo -> Avião -> Companhia, de acordo com a bd para ir pra companhia aerea
-    public function gerarNumero(): ?string
+    public function gerarNumero(): ?string      // devolve string ou ?null
     {
 
         if ($this->aviao) {
-            // o voo tem avião portanto vai buscar a companhia desse avião
+            // o voo tem avião portanto vai buscar a companhia desse avião, voo -> Avião -> Companhia, de acordo com a bd para ir pra companhia aerea
             $companhia = $this->aviao->companhiaAerea;
         } else {
             // o voo não tem avião portanto não há companhia
