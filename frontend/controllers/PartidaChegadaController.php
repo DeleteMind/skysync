@@ -48,10 +48,17 @@ class PartidaChegadaController extends Controller
             'query' => (clone $dataProvider->query)->orderBy('hora_partida_prevista'),
             'pagination' => ['pageParam' => 'pag-partidas'],
         ]);
+
+        //Só mostra as partidas futuras
+        $partidasProvider->query->andWhere(['>=', 'hora_partida_prevista', date('Y-m-d H:i:s')]);
+
         $chegadasProvider = new ActiveDataProvider([
             'query' => (clone $dataProvider->query)->orderBy('hora_chegada_prevista'),
             'pagination' => ['pageParam' => 'pag-chegadas'],
         ]);
+
+        //Só mostra as chegadas futuras
+        $chegadasProvider->query->andWhere(['>=', 'hora_chegada_prevista', date('Y-m-d H:i:s')]);
 
 
         $estados = [
