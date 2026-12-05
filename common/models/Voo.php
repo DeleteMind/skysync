@@ -314,4 +314,42 @@ class Voo extends \yii\db\ActiveRecord
         return $badge;
     }
 
+    public function verificarCapacidadeLugares()
+    {
+        //Verifica se tem um avião atribuído
+        if (!$this->aviao)
+        {
+            return null;
+        }
+
+        //Verifica todos os bilhetes comprados e se há lugares disponíveis para novas compras de bilhetes
+        $lugaresVendidos = $this->getBilhetes()
+            ->andWhere(['!=', 'estado', Bilhete::ESTADO_CANCELADO])
+            ->count();
+
+        //Atualização do valor da capacidade de lugares
+        return $this->aviao->capacidade - $lugaresVendidos;
+    }
+
+   //Verifica se um voo pode estar à venda
+    public function VooParaVenda(): bool
+    {
+        // Só está à venda se estiver agendado ou atrasado
+        if ($this->estado != self::ESTADO_AGENDADO && $this->estado != self::ESTADO_ATRASADO) {
+            return false;
+        }
+
+        // Se já passou a hora de partida, não está à venda
+        if (strtotime($this->hora_partida_prevista) <= time()) {
+            return false;
+        }
+
+        $lugares = $this->verificarCapacidadeLugares();
+        if ($lugares !== null && $lugares <= 0) {
+            return false;
+        }
+
+        //Passou em todas as verificações
+        return true;
+    }
 }

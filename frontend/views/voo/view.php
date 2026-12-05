@@ -19,6 +19,7 @@ use yii\widgets\DetailView;
 /** @var int $chegada */
 /** @var int $duracao */
 /** @var array $badge */
+/** @var array $escalas */
 /** @var int|null $lugares */
 /** @var callable $iata */
 
@@ -56,7 +57,7 @@ use yii\widgets\DetailView;
 
             <div style="display: flex; flex-direction: column; align-items: center; gap: 8px">
                 <span style="font-size: 12px; text-transform: uppercase; letter-spacing: .08em; opacity: .6">
-                    <?= floor($duracao / 3600) . 'h ' . floor(($duracao % 3600) / 60) . 'm' ?>
+                    <?= $duracaoTexto ?>
                 </span>
                 <div class="line" style="position: relative; width: 100%; height: 40px; display: flex; align-items: center; justify-content: center">
                     <span style="position: absolute; left: 0; right: 0; top: 50%; border-top: 2px dashed rgba(255,255,255,.2)"></span>
@@ -65,7 +66,7 @@ use yii\widgets\DetailView;
                     </span>
                 </div>
                 <span style="font-size: 12px; text-transform: uppercase; letter-spacing: .08em; opacity: .6">
-                    <?= count($model->escalas) ? count($model->escalas) . ' escala(s)' : 'Direto' ?>
+                    <?= count($escalas) ? count($escalas) . ' escala(s)' : 'Direto' ?>
                 </span>
             </div>
 
@@ -105,7 +106,7 @@ use yii\widgets\DetailView;
                             ],
                             [
                                     'label' => '<i data-lucide="timer" style="width: 15px; height: 15px; color: var(--accent, #8b5cf6)"></i>Duração',
-                                    'value' => floor($duracao / 3600) . 'h ' . floor(($duracao % 3600) / 60) . 'm',
+                                    'value' => $duracaoTexto,
                             ],
                             [
                                     'label' => '<i data-lucide="door-open" style="width: 15px; height: 15px; color: var(--accent, #8b5cf6)"></i>Porta de embarque',
@@ -128,7 +129,7 @@ use yii\widgets\DetailView;
             <section class="card">
                 <div class="card-head">
                     <h3>Itinerário</h3>
-                    <span class="small subtle"><?= count($model->escalas) ?> escala(s)</span>
+                    <span class="small subtle"><?= count($escalas) ?> escala(s)</span>
                 </div>
                 <div class="timeline">
                     <div class="tl-item start">
@@ -142,7 +143,7 @@ use yii\widgets\DetailView;
                         </div>
                     </div>
 
-                    <?php foreach ($model->getEscalas()->orderBy('ordem')->all() as $escala): ?>
+                    <?php foreach ($escalas as $escala): ?>
                         <div class="tl-item stop">
                             <span class="tl-dot"></span>
                             <div class="row between">
@@ -186,7 +187,7 @@ use yii\widgets\DetailView;
                 </div>
             <?php endif ?>
 
-            <?php if ($model->estado == Voo::ESTADO_AGENDADO || $model->estado == Voo::ESTADO_ATRASADO): ?>
+            <?php if ($vendaDisponivel): ?>
                 <?= Html::a('Comprar bilhete <i data-lucide="arrow-right"></i>', ['/bilhete/create', 'voo_id' => $model->id], [
                         'class' => 'btn btn-accent btn-lg btn-block',
                         'style' => 'margin-top: 18px',
