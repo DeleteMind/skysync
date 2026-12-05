@@ -201,4 +201,20 @@ class Bilhete extends \yii\db\ActiveRecord
     {
         return self::find()->count() ? self::find()->count() : 0;
     }
+
+    public function calcularPrecoFinal()
+    {
+        // Começa no preço do voo
+        $total = $this->voo->preco_base;
+
+        // Soma o preço de cada bagagem
+        foreach ($this->bagagems as $bagagem) {
+            $total += $bagagem->preco;
+        }
+
+        // Guarda o resultado (substitui o valor anterior)
+        $this->preco_total = $total;
+
+        $this->save(); //Atualiza também na base de dados
+    }
 }

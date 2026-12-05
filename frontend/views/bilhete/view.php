@@ -9,29 +9,8 @@ use yii\widgets\DetailView;
 /** @var yii\web\View $this */
 /** @var common\models\Bilhete $model */
 
-$voo = $model->voo;
 $this->title = $model->numero;
 
-$partida = strtotime($voo->hora_partida_prevista);
-$chegada = strtotime($voo->hora_chegada_prevista);
-$iata = fn($a) => $a->codigo_iata ?: $a->codigo;
-$euros = fn($v) => number_format((float) $v, 2, ',', ' ') . '&nbsp;€';
-
-if ($model->estado == Bilhete::ESTADO_CANCELADO) {
-    $badge = ['danger', 'Cancelado'];
-} elseif ($model->estado == Bilhete::ESTADO_UTILIZADO) {
-    $badge = ['', 'Concluído'];
-} elseif ($model->check_in) {
-    $badge = ['ok', 'Check-in feito'];
-} elseif ($model->estado == Bilhete::ESTADO_RESERVADO) {
-    $badge = ['warn', 'Reservado'];
-} else {
-    $badge = ['info', 'Pago'];
-}
-
-// Só se pode cancelar antes da partida e se ainda não foi cancelado/utilizado
-$podeCancelar = $partida > time()
-    && in_array($model->estado, [Bilhete::ESTADO_RESERVADO, Bilhete::ESTADO_PAGO]);
 ?>
 <div class="bilhete-view">
 

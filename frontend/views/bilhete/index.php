@@ -16,9 +16,6 @@ use yii\widgets\ListView;
 /** @var $proximasProvider */
 /** @var $historicoProvider */
 
-
-
-
 $this->title = 'Os meus bilhetes';
 
 

@@ -3,6 +3,8 @@
 namespace frontend\controllers;
 
 use common\models\Bilhete;
+use common\models\Passageiro;
+use common\models\Voo;
 use frontend\models\BilheteSearch;
 use Yii;
 use yii\data\ActiveDataProvider;
@@ -44,7 +46,6 @@ class BilheteController extends Controller
      */
     public function actionIndex()
     {
-        //if(Yii::$app->user->can('verBilhetes')) {
             $searchModel = new BilheteSearch();
             $dataProvider = $searchModel->search($this->request->queryParams);
 
@@ -98,20 +99,60 @@ class BilheteController extends Controller
      */
     public function actionView($id)
     {
+        //Obtém o Voo
         $model =  $this->findModel($id);
+
+        //Como a permissão não consegue ser apenas validada através do role
+        //Usa-se a Rule e passa-se o bilhete para verificar se pertence ao user atual
 
         if (!Yii::$app->user->can('verBilhetes', ['bilhete' => $model]))
         {
-            throw new \yii\web\ForbiddenHttpException('Não pode ver este bilhete.');
+            throw new \yii\web\ForbiddenHttpException('Apenas pode ver os seus bilhetes!');
         }
 
-        //if (Yii::$app->user->can('verBilhetes', ['bilhete' => $model])) {
+        //Obtém o voo
+        $voo = $model->voo;
+
+        //Dados de Partida e Chegada
+        $partida = strtotime($voo->hora_partida_prevista);
+        $chegada = strtotime($voo->hora_chegada_prevista);
+
+        //Apresenta o código IATA se disponivel senão mostra o código
+        $iata = fn($a) => $a->codigo_iata ?: $a->codigo;
+
+        //Formato de euros
+        $euros = fn($v) => number_format((float) $v, 2, ',', ' ') . '&nbsp;€';
+
+        //BADGES
+        if ($model->estado == Bilhete::ESTADO_CANCELADO) {
+            $badge = ['danger', 'Cancelado'];
+        } elseif ($model->estado == Bilhete::ESTADO_UTILIZADO) {
+            $badge = ['', 'Concluído'];
+        } elseif ($model->check_in) {
+            $badge = ['ok', 'Check-in feito'];
+        } elseif ($model->estado == Bilhete::ESTADO_RESERVADO) {
+            $badge = ['warn', 'Reservado'];
+        } else {
+            $badge = ['info', 'Pago'];
+        }
+
+        // Só se pode cancelar antes da partida e se ainda não foi cancelado/utilizado
+        $podeCancelar = $partida > time()
+            && in_array($model->estado, [Bilhete::ESTADO_RESERVADO, Bilhete::ESTADO_PAGO]);
+
+        //Atualizar o preco final com todas as bagagens associadas ao bilhete
+        $model->calcularPrecoFinal();
+
             return $this->render('view', [
                 'model' => $model,
+                'voo' => $voo,
+                'badge' => $badge,
+                'partida' => $partida,
+                'chegada' => $chegada,
+                'iata' => $iata,
+                'euros' => $euros,
+                'podeCancelar' => $podeCancelar
             ]);
-        /*} else {
-            throw new ForbiddenHttpException();
-        }*/
     }
 
     /**
@@ -119,66 +160,102 @@ class BilheteController extends Controller
      * If creation is successful, the browser will be redirected to the 'view' page.
      * @return string|\yii\web\Response
      */
-    public function actionCreate()
+    public function actionCreate($voo_id)
     {
-        if (!Yii::$app->user->can('comprarBilhete')) {   // usa o nome da vossa permissão
-            throw new ForbiddenHttpException('Não tem acesso');
+        // Apenas os passageiros é que podem comprar um bilhete
+        if (!Yii::$app->user->can('comprarBilhete')) {
+            throw new ForbiddenHttpException('Precisa de se registar ou realizar o login para comprar um bilhete!');
         }
 
+        // Passageiro associado ao utilizador autenticado
+        $passageiro = Passageiro::findOne(['user_id' => Yii::$app->user->id]);
+        if ($passageiro === null) {
+            throw new ForbiddenHttpException('A sua conta não tem um perfil de passageiro.');
+        }
+
+        // Voo escolhido (404 se não existir)
+        $voo = Voo::findOne($voo_id);
+        if ($voo === null) {
+            throw new NotFoundHttpException('O voo pedido não existe.');
+        }
+
+        // Não deixa comprar voos cancelados, que já partiram ou cheios
+        if (!$voo->VooParaVenda()) {
+            Yii::$app->session->setFlash('error', 'Este voo já não está à venda.');
+            return $this->redirect(['voo/view', 'id' => $voo->id]);
+        }
+
+        // Cria um novo bilhete
         $model = new Bilhete();
 
-        if ($this->request->isPost) {
-            if ($model->load($this->request->post())) {
+        if ($this->request->isPost && $model->load($this->request->post())) {
 
-                // Tipo de bagagem escolhido no form (radio "tipo_bagagem_id")
-                $tipo = TipoBagagem::findOne($this->request->post('tipo_bagagem_id'));
-                $temPorao = $tipo && $tipo->preco > 0;   // a de mão (preço 0) não se guarda
+            // Definidos através das informações e redirecionamento o utilizador não insere estas informações
+            $model->voo_id        = $voo->id;
+            $model->passageiro_id = $passageiro->id;
+            $model->numero        = 'SKY-' . strtoupper(bin2hex(random_bytes(3)));
+            $model->estado        = Bilhete::ESTADO_RESERVADO;
+            $model->data_compra   = date('Y-m-d H:i:s');
 
+            // Tipo de bagagem escolhido no form
+            $tipo = TipoBagagem::findOne($this->request->post('tipo_bagagem_id'));
+            $temPorao = $tipo && $tipo->preco > 0;   // a de mão (preço 0) não se guarda
+
+            // Tudo ou nada
+            $transaction = Yii::$app->db->beginTransaction();
+
+            try {
+                // Guarda o bilhete (é aqui que fica com id)
+                if (!$model->save()) {
+                    throw new \Exception('Erro ao guardar o bilhete.');
+                }
+
+                // Guarda a bagagem de porão selecionada
                 if ($temPorao) {
-                    $model->preco_total += $tipo->preco;   // total = voo + mala
+                    $bagagem = new Bagagem();
+                    $bagagem->bilhete_id      = $model->id;
+                    $bagagem->tipo_bagagem_id = $tipo->id;
+                    $bagagem->peso            = $tipo->peso_maximo;
+                    $bagagem->preco           = $tipo->preco;
+
+                    if (!$bagagem->save()) {
+                        throw new \Exception('Erro ao guardar a bagagem.');
+                    }
                 }
 
-                if ($model->save()) {
-                    // Só depois do save() é que o bilhete tem id
-                    if ($temPorao) {
-                        $bagagem = new Bagagem();
-                        $bagagem->bilhete_id = $model->id;
-                        $bagagem->tipo_bagagem_id = $tipo->id;
-                        $bagagem->peso = $tipo->peso_maximo;
-                        $bagagem->preco = $tipo->preco;
-                        $bagagem->save();
-                    }
-                    return $this->redirect(['view', 'id' => $model->id]);
-                }
+                // Calcula o preço final (voo + bagagens) e grava-o
+                $model->calcularPrecoFinal();
+                $model->estado = Bilhete::ESTADO_PAGO;
+                $model->updateAttributes(['estado']);
+
+                $transaction->commit();
+                return $this->redirect(['view', 'id' => $model->id]);
+
+            } catch (\Throwable $e) {
+                $transaction->rollBack();
+
+                // TEMPORÁRIO: mostra a causa real do erro
+                $detalhe = $e->getMessage()
+                    . ' | Bilhete: ' . json_encode($model->errors)
+                    . (isset($bagagem) ? ' | Bagagem: ' . json_encode($bagagem->errors) : '');
+
+                Yii::$app->session->setFlash('error', 'Não foi possível concluir a compra: ' . $detalhe);
             }
         } else {
             $model->loadDefaultValues();
         }
 
         return $this->render('create', [
-            'model' => $model,
+            'model'        => $model,
+            'voo'          => $voo,
             'tiposBagagem' => TipoBagagem::find()->orderBy('preco')->all(),
         ]);
     }
-
-    /**
-     * Updates an existing Bilhete model.
-     * If update is successful, the browser will be redirected to the 'view' page.
-     * @param int $id ID
-     * @return string|\yii\web\Response
-     * @throws NotFoundHttpException if the model cannot be found
-     */
-
-    /**
-     * Deletes an existing Bilhete model.
-     * If deletion is successful, the browser will be redirected to the 'index' page.
-     * @param int $id ID
-     * @return \yii\web\Response
-     * @throws NotFoundHttpException if the model cannot be found
-     */
     public function actionDelete($id)
     {
-        if (!Yii::$app->user->can('apagarBilheteProprio')) {   // usa o nome da vossa permissão
+        $model =  $this->findModel($id);
+
+        if (!Yii::$app->user->can('apagarBilheteProprio', ['bilhete' => $model])) {
             throw new ForbiddenHttpException('Apenas pode apagar bilhetes próprios');
         }
 
