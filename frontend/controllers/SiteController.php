@@ -51,7 +51,7 @@ class SiteController extends Controller
                 'only' => ['logout', 'signup', 'login'],
                 'rules' => [
                     [
-                        'actions' => ['signup', 'login'],
+                        'actions' => ['signup', 'login', 'index'],
                         'allow' => true,
                         'roles' => ['?'],
                     ],
@@ -94,18 +94,21 @@ class SiteController extends Controller
      */
     public function actionIndex(): string
     {
+        //Gera a data atual no formato:
         $agora = date('Y-m-d H:i:s');
 
-        // Só os aeroportos que têm voos (a tabela aeroporto tem milhares)
+        // Só mostra os aeroportos que têm voos (devido à tabela aeroporto ter milhares)
         $formato = function ($a) {
             return $a->nome . ' (' . ($a->codigo_iata ?: $a->codigo) . ')';
         };
 
+        //Origens que têm Voos
         $origens = ArrayHelper::map(
             Aeroporto::find()->where(['id' => Voo::find()->select('aeroporto_origem_id')])->orderBy('nome')->all(),
             'id', $formato
         );
 
+        //Destinos que têm voos
         $destinos = ArrayHelper::map(
             Aeroporto::find()->where(['id' => Voo::find()->select('aeroporto_destino_id')])->orderBy('nome')->all(),
             'id', $formato
@@ -120,7 +123,7 @@ class SiteController extends Controller
             'sort' => false,
         ]);
 
-        // Destinos em destaque: os 4 voos futuros mais baratos (e não cancelados)
+        // Voos/destinos em destaque: os 4 voos futuros mais baratos (e não cancelados)
         $destinosProvider = new ActiveDataProvider([
             'query' => Voo::find()
                 ->where(['>=', 'hora_partida_prevista', $agora])

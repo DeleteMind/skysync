@@ -13,6 +13,7 @@ use yii\widgets\ListView;
 $this->title = 'Voar começa aqui';
 $this->params['larguraTotal'] = true; // a página traz o seu próprio .container
 ?>
+
 <div>
     <!-- HERO + PESQUISA (RF-FO-01) -->
     <section class="hero">
@@ -50,10 +51,7 @@ $this->params['larguraTotal'] = true; // a página traz o seu próprio .containe
             <!-- Pesquisa: envia os campos do VooSearch para /voo/index -->
             <form class="search-card" method="get" action="<?= Url::to(['/voo/index']) ?>">
                 <div class="search-top">
-        <span class="small subtle row" style="gap: 6px">
-            <i data-lucide="shield-check"></i>
-            Preço final calculado sem surpresas
-        </span>
+
                 </div>
                 <div class="search-grid" style="grid-template-columns: 1fr auto 1fr auto">
                     <div class="search-cell">
