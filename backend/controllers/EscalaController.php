@@ -4,6 +4,8 @@ namespace backend\controllers;
 
 use common\models\Escala;
 use backend\models\EscalaSearch;
+
+use common\models\Voo;
 use Yii;
 use yii\web\Controller;
 use yii\web\ForbiddenHttpException;
@@ -40,20 +42,20 @@ class EscalaController extends Controller
      *
      * @return string
      */
-    public function actionIndex()
-    {
-        if(!Yii::$app->user->can('verEscalas')){
-            throw new ForbiddenHttpException("Não tem acesso");
-        }
-
-        $searchModel = new EscalaSearch();
-        $dataProvider = $searchModel->search($this->request->queryParams);
-
-        return $this->render('index', [
-            'searchModel' => $searchModel,
-            'dataProvider' => $dataProvider,
-        ]);
-    }
+//    public function actionIndex()
+//    {
+//        if(!Yii::$app->user->can('verEscalas')){
+//            throw new ForbiddenHttpException("Não tem acesso");
+//        }
+//
+//        $searchModel = new EscalaSearch();
+//        $dataProvider = $searchModel->search($this->request->queryParams);
+//
+//        return $this->render('index', [
+//            'searchModel' => $searchModel,
+//            'dataProvider' => $dataProvider,
+//        ]);
+//    }
 
     /**
      * Displays a single Escala model.
@@ -83,8 +85,15 @@ class EscalaController extends Controller
             throw new ForbiddenHttpException("Não tem acesso");
         }
 
+        $vooId = $this->request->get('voo_id');
+
+        // só deixa criar escala se vier um voo que exista
+        if (Voo::findOne($vooId) === null) {
+            throw new NotFoundHttpException('Voo não encontrado.');
+        }
+
         $model = new Escala();
-        $model->voo_id = $this->request->get('voo_id');
+        $model->voo_id = $vooId;
 
         if ($this->request->isPost) {
             if ($model->load($this->request->post())) {
@@ -113,8 +122,7 @@ class EscalaController extends Controller
 
                 if ($model->save()) {
                     $transaction->commit();
-                    // voltar ao criar escala com o mesmo voo, para adicionares logo outra
-                    return $this->redirect(['create', 'voo_id' => $model->voo_id]);
+                    return $this->redirect(['voo/view', 'id' => $model->voo_id]);
                 }
 
                 // se a nova escala tiver erros, desfaz as mudanças de ordem

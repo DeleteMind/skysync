@@ -30,18 +30,19 @@ use common\models\Aeroporto;
     ]) ?>
 
 
-    <?php if($model->isNewRecord): ?>
-        <?= $form->field($model, 'voo_id')
-            ->dropDownList($voos, ['prompt' => 'Escolha o voo'])
-        ->label('Voo') ?>
+    <!-- o voo vem sempre do link da página do voo -->
+    <p><strong>Voo:</strong> <?= $model->voo->numero ?></p>
+
+
+    <?php if ($model->isNewRecord): ?>
+        <?= $form->field($model, 'aeroporto_id')
+                ->dropDownList($aeroportos, ['prompt' => 'Escolha o Aeroporto'])
+                ->label('Aeroporto') ?>
+    <?php else: ?>
+        <p><strong>Aeroporto:</strong> <?= $model->aeroporto->nome ?></p>
     <?php endif; ?>
 
 
-    <?= $form->field($model, 'aeroporto_id')
-            ->dropDownList($aeroportos, ['prompt' => 'Escolha o Aeroporto'])
-            ->label('Aeroporto') ?>
-
-<!--    --><?php //= if ($model->voo_id == $model->voo->id)?>
     <?= $form->field($model, 'ordem')
             ->textInput() ?>
 
