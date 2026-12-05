@@ -8,9 +8,15 @@ class TipoBagagemController extends ActiveController
 {
     public $modelClass = 'common\models\TipoBagagem';
 
-    public function actionIndex()
+    public function actions()
     {
-        return $this->render('index');
+        // vai buscar a lista de acoes automaticas
+        $actions = parent::actions();
+
+        //desativa as opcoes/acoes
+        unset($actions['create'], $actions['update'], $actions['delete']);
+
+        return $actions;
     }
 
 }
