@@ -72,11 +72,20 @@ $this->params['breadcrumbs'][] = $this->title;
                     <td><?= Html::encode($escala->aeroporto->nome) ?> (<?= Html::encode($escala->aeroporto->codigo_iata) ?>)</td>
                     <td><?= Yii::$app->formatter->asDatetime($escala->hora_chegada, 'php:d/m/Y H:i') ?></td>
                     <td><?= Yii::$app->formatter->asDatetime($escala->hora_partida, 'php:d/m/Y H:i') ?></td>
+
+
+                    <!-- NOVO: botão para editar esta escala -->
+                    <td>
+                            <?= Html::a('Editar', ['escala/update', 'id' => $escala->id], ['class' => 'btn btn-primary btn-sm']) ?>
+                    </td>
+                </tr>
                 </tr>
             <?php endforeach; ?>
             </tbody>
         </table>
 
     <?php endif; ?>
+
+    <?= Html::a('Criar Escala', ['escala/create', 'voo_id' => $model->id], ['class' => 'btn btn-primary btn-sm']) ?>
 
 </div>

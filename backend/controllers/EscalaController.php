@@ -61,16 +61,16 @@ class EscalaController extends Controller
      * @return string
      * @throws NotFoundHttpException if the model cannot be found
      */
-    public function actionView($id)
-    {
-        if(!Yii::$app->user->can('verEscalas')){
-            throw new ForbiddenHttpException("Não tem acesso");
-        }
-
-        return $this->render('view', [
-            'model' => $this->findModel($id),
-        ]);
-    }
+//    public function actionView($id)
+//    {
+//        if(!Yii::$app->user->can('verEscalas')){
+//            throw new ForbiddenHttpException("Não tem acesso");
+//        }
+//
+//        return $this->render('view', [
+//            'model' => $this->findModel($id),
+//        ]);
+//    }
 
     /**
      * Creates a new Escala model.
@@ -79,15 +79,46 @@ class EscalaController extends Controller
      */
     public function actionCreate()
     {
-        if(!Yii::$app->user->can('adicionarEscalas')){
+        if (!Yii::$app->user->can('adicionarEscalas')) {
             throw new ForbiddenHttpException("Não tem acesso");
         }
 
         $model = new Escala();
+        $model->voo_id = $this->request->get('voo_id');
 
         if ($this->request->isPost) {
-            if ($model->load($this->request->post()) && $model->save()) {
-                return $this->redirect(['view', 'id' => $model->id]);
+            if ($model->load($this->request->post())) {
+
+                $transaction = Yii::$app->db->beginTransaction();
+
+                // só empurra se já existir uma escala com esta ordem neste voo
+                $ocupada = Escala::find()
+                    ->where(['voo_id' => $model->voo_id, 'ordem' => $model->ordem])
+                    ->exists();
+
+                if ($ocupada) {
+                    // escalas deste voo com ordem igual ou maior à nova, da maior para a menor
+                    $escalas = Escala::find()
+                        ->where(['voo_id' => $model->voo_id])
+                        ->andWhere(['>=', 'ordem', $model->ordem])
+                        ->orderBy(['ordem' => SORT_DESC])
+                        ->all();
+
+                    // empurrar cada uma +1
+                    foreach ($escalas as $escala) {
+                        $escala->ordem = $escala->ordem + 1;
+                        $escala->save(false);
+                    }
+                }
+
+                if ($model->save()) {
+                    $transaction->commit();
+                    // voltar ao criar escala com o mesmo voo, para adicionares logo outra
+                    return $this->redirect(['create', 'voo_id' => $model->voo_id]);
+                }
+
+                // se a nova escala tiver erros, desfaz as mudanças de ordem
+                $transaction->rollBack();
             }
         } else {
             $model->loadDefaultValues();
@@ -97,7 +128,6 @@ class EscalaController extends Controller
             'model' => $model,
         ]);
     }
-
     /**
      * Updates an existing Escala model.
      * If update is successful, the browser will be redirected to the 'view' page.
@@ -107,14 +137,58 @@ class EscalaController extends Controller
      */
     public function actionUpdate($id)
     {
-        if(!Yii::$app->user->can('editarEscalas')){
+        if (!Yii::$app->user->can('editarEscalas')) {
             throw new ForbiddenHttpException("Não tem acesso");
         }
 
         $model = $this->findModel($id);
+        $ordemAntiga = $model->ordem;   // guardar a ordem antes de carregar o formulário
 
-        if ($this->request->isPost && $model->load($this->request->post()) && $model->save()) {
-            return $this->redirect(['view', 'id' => $model->id]);
+        if ($this->request->isPost && $model->load($this->request->post())) {
+
+            $ordemNova = $model->ordem;
+            $transaction = Yii::$app->db->beginTransaction();
+
+            if ($ordemNova != $ordemAntiga) {
+
+                // tirar esta escala do lugar antigo por um momento
+                Escala::updateAll(['ordem' => 0], ['id' => $model->id]);
+
+                if ($ordemNova < $ordemAntiga) {
+                    // sobe: as do meio andam +1, da maior para a menor
+                    $escalas = Escala::find()
+                        ->where(['voo_id' => $model->voo_id])
+                        ->andWhere(['>=', 'ordem', $ordemNova])
+                        ->andWhere(['<', 'ordem', $ordemAntiga])
+                        ->orderBy(['ordem' => SORT_DESC])
+                        ->all();
+
+                    foreach ($escalas as $escala) {
+                        $escala->ordem = $escala->ordem + 1;
+                        $escala->save(false);
+                    }
+                } else {
+                    // desce: as do meio andam -1, da menor para a maior
+                    $escalas = Escala::find()
+                        ->where(['voo_id' => $model->voo_id])
+                        ->andWhere(['>', 'ordem', $ordemAntiga])
+                        ->andWhere(['<=', 'ordem', $ordemNova])
+                        ->orderBy(['ordem' => SORT_ASC])
+                        ->all();
+
+                    foreach ($escalas as $escala) {
+                        $escala->ordem = $escala->ordem - 1;
+                        $escala->save(false);
+                    }
+                }
+            }
+
+            if ($model->save()) {
+                $transaction->commit();
+                return $this->redirect(['voo/view', 'id' => $model->voo_id]);
+            }
+
+            $transaction->rollBack();
         }
 
         return $this->render('update', [
@@ -131,13 +205,36 @@ class EscalaController extends Controller
      */
     public function actionDelete($id)
     {
-        if(!Yii::$app->user->can('apagarEscalas')){
+        if (!Yii::$app->user->can('apagarEscalas')) {
             throw new ForbiddenHttpException("Não tem acesso");
         }
 
-        $this->findModel($id)->delete();
+        $model = $this->findModel($id);
 
-        return $this->redirect(['index']);
+        // guardar antes de apagar, porque depois o modelo já não existe na BD
+        $vooId = $model->voo_id;
+        $ordem = $model->ordem;
+
+        $transaction = Yii::$app->db->beginTransaction();
+
+        $model->delete();
+
+        // as escalas depois da apagada andam -1, da menor para a maior
+        $escalas = Escala::find()
+            ->where(['voo_id' => $vooId])
+            ->andWhere(['>', 'ordem', $ordem])
+            ->orderBy(['ordem' => SORT_ASC])
+            ->all();
+
+        foreach ($escalas as $escala) {
+            $escala->ordem = $escala->ordem - 1;
+            $escala->save(false);
+        }
+
+        $transaction->commit();
+
+        // voltar ao criar escala com o mesmo voo, como no create e no update
+        return $this->redirect(['create', 'voo_id' => $vooId]);
     }
 
     /**
