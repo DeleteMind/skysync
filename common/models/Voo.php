@@ -352,4 +352,50 @@ class Voo extends \yii\db\ActiveRecord
         //Passou em todas as verificações
         return true;
     }
+
+
+    // gera o número do voo, código da companhia + 4 dígitos (ex: TP1003)
+    // voo -> Avião -> Companhia, de acordo com a bd para ir pra companhia aerea
+    public function gerarNumero(): ?string
+    {
+
+        if ($this->aviao) {
+            // o voo tem avião portanto vai buscar a companhia desse avião
+            $companhia = $this->aviao->companhiaAerea;
+        } else {
+            // o voo não tem avião portanto não há companhia
+            $companhia = null;
+        }
+
+        // sem avião ou sem código não dá para gerar
+        if (!$companhia || empty($companhia->codigo)) {
+            return null;
+        }
+
+
+        // vai buscar o codigo e coloca em maiusculas
+        $prefixo = strtoupper(trim($companhia->codigo));
+
+        // obtem a ultima referencia registada nesta companhia
+        $ultimoNumero = self::find()
+            ->select('numero')
+            ->where(['like', 'numero', $prefixo . '%', false])      // só os numeros que comecam, por exemplo 'TP..'
+            ->orderBy(['id' => SORT_DESC])
+            ->scalar();                                      // devolve só o primeiro valor, ou seja, o mais recente
+
+
+        // tira os dígitos do fim e soma 1, se ainda não houver nenhum começa no 1000
+        if ($ultimoNumero && preg_match('/(\d+)$/', $ultimoNumero, $matches)) {
+            $proximoNumero = (int) $matches[1] + 1;
+        } else {
+            $proximoNumero = 1000;
+        }
+
+        // máximo de 4 dígitos, depois do 9999 volta ao 1000
+        if ($proximoNumero > 9999) {
+            $proximoNumero = 1000;
+        }
+
+        return $prefixo . $proximoNumero;
+    }
 }

@@ -104,6 +104,9 @@ class VooController extends Controller
                 $model->hora_partida_prevista = $model->hora_partida;
                 $model->hora_chegada_prevista = $model->hora_chegada;
 
+                // gera o número do voo a partir da companhia do avião escolhido, depois do load porque o load é que preenche o aviao_id com o que foi escolhido no formulario
+                $model->numero = $model->gerarNumero();
+
                 if ($model->save()) {
                     return $this->redirect(['view', 'id' => $model->id]);
                 }

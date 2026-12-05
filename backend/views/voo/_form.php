@@ -12,10 +12,11 @@ use common\models\Aeroporto;
 /** @var common\models\Aeroporto $model */
 /** @var yii\widgets\ActiveForm $form */
 
+    // transforma uma lista de objetos num array
     $avioes = ArrayHelper::map(
         Aviao::find()->where(['estado' => 'ativo'])->all(),
         'id',
-        fn($a) => $a->matricula . ' — ' . $a->modelo
+        fn($a) => $a->matricula . ' — ' . $a->modelo . ' (' . $a->companhiaAerea->nome . ')' // recebe cada aviao
     );
 
 
@@ -38,8 +39,9 @@ use common\models\Aeroporto;
     ]) ?>
 
 
-    <?= $form->field($model, 'numero')->textInput(['maxlength' => true])
-            ->label('Número do Voo') ?>
+    <?php if (!$model->isNewRecord): ?>
+        <?= $form->field($model, 'numero')->textInput(['maxlength' => true, 'readonly' => true]) ?>
+    <?php endif; ?>
 
     <?= $form->field($model, 'aviao_id')->dropDownList($avioes, ['prompt' => 'Escolha o avião'])
             ->label('Avião') ?>
