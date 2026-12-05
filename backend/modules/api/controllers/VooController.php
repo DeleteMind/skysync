@@ -13,6 +13,7 @@ class VooController extends ActiveController
      //Ação RESTful que devolve as escalas de um voo.
      //Rota: GET /api/voos/{id}/escalas
 
+    //relacao master/detail
     public function actionEscalas($id)
     {
         // Nome da classe do modelo (Voo), guardado em $modelClass
