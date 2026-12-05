@@ -39,6 +39,7 @@ use common\models\Aeroporto;
     ]) ?>
 
 
+    <!-- NUMERO DO VOO -->
     <?php if (!$model->isNewRecord): ?>
         <?= $form->field($model, 'numero')->textInput(['maxlength' => true, 'readonly' => true]) ?>
     <?php endif; ?>
@@ -46,30 +47,54 @@ use common\models\Aeroporto;
     <?= $form->field($model, 'aviao_id')->dropDownList($avioes, ['prompt' => 'Escolha o avião'])
             ->label('Avião') ?>
 
-    <?= $form->field($model, 'aeroporto_origem_id')->dropDownList($aeroportos, ['prompt' =>  'Origem'])
+
+    <!-- AEROPORTO ORIGEM E DESTINO -->
+    <div class="row">
+        <div class="col-md-6">
+            <?= $form->field($model, 'aeroporto_origem_id')->dropDownList($aeroportos, ['prompt' => 'Origem'])
             ->label('Aeroporto Origem') ?>
-
-    <?= $form->field($model, 'aeroporto_destino_id')->dropDownList($aeroportos, ['prompt' => 'Destino'])
+        </div>
+        <div class="col-md-6">
+            <?= $form->field($model, 'aeroporto_destino_id')->dropDownList($aeroportos, ['prompt' => 'Destino'])
             ->label('Aeroporto Destino') ?>
-
-    <?= $form->field($model, 'hora_partida')->input('datetime-local', [
-            'value' => $model->hora_partida ? date('Y-m-d\TH:i', strtotime($model->hora_partida)) : null,]) ?>
-
-    <?= $form->field($model, 'hora_chegada')->input('datetime-local', [
-            'value' => $model->hora_chegada ? date('Y-m-d\TH:i', strtotime($model->hora_chegada)) : null,]) ?>
+        </div>
+    </div>
 
 
+    <!-- HORA DE PARTIDA E CHEGADA -->
+    <div class="row">
+        <div class="col-md-6">
+            <?= $form->field($model, 'hora_partida')->input('datetime-local', [
+                    'value' => $model->hora_partida ? date('Y-m-d\TH:i', strtotime($model->hora_partida)) : null,
+                    'onclick' => 'this.showPicker()', ]) ?> <!-- para clicar em qualquer lado da barra -->
+        </div>
+        <div class="col-md-6">
+            <?= $form->field($model, 'hora_chegada')->input('datetime-local', [
+                    'value' => $model->hora_chegada ? date('Y-m-d\TH:i', strtotime($model->hora_chegada)) : null,
+                    'onclick' => 'this.showPicker()', ]) ?>
+        </div>
+    </div>
+
+
+    <!-- HORAS PREVISTAS -->
     <!-- se não for uma criação de um voo entra no if-->
     <?php if (!$model->isNewRecord): ?>
-        <?= $form->field($model, 'hora_partida_prevista')->input('datetime-local', [
-                'value' => $model->hora_partida_prevista ? date('Y-m-d\TH:i', strtotime($model->hora_partida_prevista)) : null,]) ?>
-
-        <?= $form->field($model, 'hora_chegada_prevista')->input('datetime-local', [
-                'value' => $model->hora_chegada_prevista ? date('Y-m-d\TH:i', strtotime($model->hora_chegada_prevista)) : null,]) ?>
+        <div class="row">
+            <div class="col-md-6">
+                <?= $form->field($model, 'hora_partida_prevista')->input('datetime-local', [
+                        'value' => $model->hora_partida_prevista ? date('Y-m-d\TH:i', strtotime($model->hora_partida_prevista)) : null,
+                        'onclick' => 'this.showPicker()', ]) ?> <!-- para clicar em qualquer lado da barra -->
+            </div>
+            <div class="col-md-6">
+                <?= $form->field($model, 'hora_chegada_prevista')->input('datetime-local', [
+                        'value' => $model->hora_chegada_prevista ? date('Y-m-d\TH:i', strtotime($model->hora_chegada_prevista)) : null,
+                        'onclick' => 'this.showPicker()', ]) ?>
+            </div>
+        </div>
     <?php endif; ?>
 
 
-
+    <!-- PREÇO -->
     <?= $form->field($model, 'preco_base')->textInput(['maxlength' => true])
             ->label('Preço') ?>
 
@@ -78,7 +103,10 @@ use common\models\Aeroporto;
             'aterrou' => 'Aterrou', 'atrasado' => 'Atrasado', 'cancelado' => 'Cancelado',
     ]) ?>
 
+
+    <!-- PORTA DE EMBARQUE -->
     <?= $form->field($model, 'porta_embarque')->textInput(['maxlength' => true])->label('Porta de Embarque') ?>
+
 
     <div class="form-group">
         <?= Html::submitButton('Guardar', ['class' => 'btn btn-success']) ?>
