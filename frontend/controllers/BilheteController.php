@@ -97,7 +97,7 @@ class BilheteController extends Controller
         //Como a permissão não consegue ser apenas validada através do role
         //Usa-se a Rule e passa-se o bilhete para verificar se pertence ao user atual
 
-        if (!Yii::$app->user->can('verBilhetes', ['bilhete' => $model]))
+        if (!Yii::$app->user->can('verBilhetesProprio', ['bilhete' => $model]))
         {
             throw new \yii\web\ForbiddenHttpException('Apenas pode ver os seus bilhetes!');
         }
