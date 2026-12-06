@@ -97,12 +97,15 @@ class EscalaController extends Controller
 
         // Cria um novo modelo da escala
         $model = new Escala();
-        // Dá ao voo_id do modelo criado o mesmo id gravado na variavel $vooId ou seja liga a nova escala ao voo que veio no endereço
+        // Dá ao voo_id do modelo criado, o mesmo id gravado na variável '$vooId' acima.
+        // Liga a nova escala criada, ao voo que veio no endereço
         $model->voo_id = $vooId;
 
-        // verifica se o formulário foi enviado quando clicamos em no botão save na view create, o pedido é POST e entra no if
+        // Verifica se o formulário foi enviado quando clicamos em no botão save na view create, é
+        // É o pedido HTTP que chega do browser e chama o metodo POST
         if ($this->request->isPost) {
-            // preenche o $model com os valores do formulário (aeroporto, ordem, horas)
+            // Devolve um array com os todos os dados do formulário (aeroporto, ordem, horas)
+            // e preenche o $model com os valores do formulário
             if ($model->load($this->request->post())) {
 
                 // começa uma transação: as alterações seguintes só ficam gravadas com commit()

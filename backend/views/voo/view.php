@@ -94,6 +94,13 @@ $this->params['breadcrumbs'][] = $this->title;
 
     <?php endif; ?>
 
+    <!--Cria um link html,'escalas/create' é a rota:
+    Controller: escala =  EscalaController;
+    Ação: create = actionUpdate;
+
+    'voo_id' => $model->id ===  ?voo_id = 1 fica guardado no pedido, para o controller o ler depois com get('voo_id')
+
+    -->
     <?= Html::a('Criar Escala', ['escala/create', 'voo_id' => $model->id], ['class' => 'btn btn-primary btn-sm']) ?>
 
 </div>

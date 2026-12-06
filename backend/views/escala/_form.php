@@ -65,12 +65,10 @@ use common\models\Aeroporto;
 
 <!--    $model->voo, devolve um objeto Voo-->
     <?php if ($model->voo): ?>
-        // aqui az dois saltos, o primeiro $model->voo vai ao modlo Escala e corre o metodo getVoo e devolve um objeto vvo com o seu id_voo
-        //depois já dentro do modelo voo vai a ->numero que é uma coluna da tabela voo
+<!--         Aqui faz dois saltos, o primeiro $model->voo vai ao modelo Escala e corre o metodo getVoo, devolvendo um objeto voo com o seu id_voo-->
+<!--        depois já dentro do modelo voo vai a ->numero que é uma coluna da tabela voo-->
         <h5>Escalas do voo <?= $model->voo->numero ?></h5>
 
-        // aqui az dois saltos, o primeiro $model->voo vai ao modlo Escala e corre o metodo getVoo e devolve um objeto vvo com o seu id_voo
-        //depois já dentro do modelo voo vai a ->escalas buscar o metodo getEscalas no mdelo do Voo
         <?php if (empty($model->voo->escalas)): ?>
             <p>Não existem escalas para este voo</p>
         <?php else: ?>
