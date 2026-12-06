@@ -18,17 +18,22 @@ use common\models\Bilhete;
 class VooController extends Controller
 {
 
-    // O VerbFilter restringe os métodos HTTP aceites por action.
-    // Proteção básica contra CSRF
+    //Adicionado o ACF para mostrar que é intencional tanto os visitantes
+    //como os utilizadores com sessão poderem aceder ao index + view
+    
     public function behaviors()
     {
         return array_merge(
             parent::behaviors(),
             [
-                'verbs' => [
-                    'class' => VerbFilter::className(),
-                    'actions' => [
-                        'delete' => ['POST'],
+                'access' => [
+                    'class' => \yii\filters\AccessControl::class,
+                    'rules' => [
+                        [
+                            'actions' => ['index', 'view'],
+                            'allow' => true,
+                            'roles' => ['?', '@'], // visitantes e utilizadores com sessão
+                        ],
                     ],
                 ],
             ]
@@ -57,13 +62,7 @@ class VooController extends Controller
         );
 
         // Estado do voo => [classe CSS, texto do badge]. As chaves são constantes do model
-        $estados = [
-            Voo::ESTADO_AGENDADO => ['info', 'Agendado'],
-            Voo::ESTADO_PARTIU => ['ok', 'Partiu'],
-            Voo::ESTADO_ATERROU => ['', 'Aterrou'],
-            Voo::ESTADO_ATRASADO => ['warn', 'Atrasado'],
-            Voo::ESTADO_CANCELADO => ['danger', 'Cancelado'],
-        ];
+        $estados = Voo::estados();
 
         // O VooSearch é um model de pesquisa (padrão Gii): valida os filtros
         // vindos do GET e devolve um ActiveDataProvider com a query já filtrada.
@@ -92,25 +91,15 @@ class VooController extends Controller
     {
         //Detalhe de um Voo
 
-        //Procura o voo (404 se não existir)
-        $model = VOO::findOne($id);
+        //Procura o voo
+        $model = Voo::findOne($id);
 
         //Dados relacionados
         $origem = $model->aeroportoOrigem;
         $destino = $model->aeroportoDestino;
         $companhia = $model->aviao->companhiaAerea ?? null;
 
-        $partida = strtotime($model->hora_partida_prevista);
-        $chegada = strtotime($model->hora_chegada_prevista);
-        $duracao = $chegada - $partida;
-
-        $estados = [
-            Voo::ESTADO_AGENDADO => ['info', 'Agendado'],
-            Voo::ESTADO_PARTIU => ['ok', 'Partiu'],
-            Voo::ESTADO_ATERROU => ['', 'Aterrou'],
-            Voo::ESTADO_ATRASADO => ['warn', 'Atrasado'],
-            Voo::ESTADO_CANCELADO => ['danger', 'Cancelado'],
-        ];
+        $estados = Voo::estados();
 
         // Badge do estado atual. O fallback com ?? cobre um estado que exista
         // na BD mas não no mapa: mostra o valor cru sem cor, em vez de dar erro.
@@ -124,7 +113,7 @@ class VooController extends Controller
         $iata = fn($aeroporto) => $aeroporto->codigo_iata ?: $aeroporto->codigo;
 
         //escalas por ordem, com o aeroporto já carregado
-        $escalas = $model->getEscalas()->orderBy('ordem')->all();
+        $escalas = $model->getEscalas()->with('aeroporto')->orderBy('ordem')->all();
 
         // Horas previstas e duração
         $partida = strtotime($model->hora_partida_prevista);

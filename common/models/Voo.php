@@ -316,6 +316,18 @@ class Voo extends \yii\db\ActiveRecord
         return $badge;
     }
 
+    //Estados para o Voo Controller - utilizado no index + view do frontend
+    public static function estados()
+    {
+        return [
+            self::ESTADO_AGENDADO  => ['info', 'Agendado'],
+            self::ESTADO_PARTIU    => ['ok', 'Partiu'],
+            self::ESTADO_ATERROU   => ['', 'Aterrou'],
+            self::ESTADO_ATRASADO  => ['warn', 'Atrasado'],
+            self::ESTADO_CANCELADO => ['danger', 'Cancelado'],
+        ];
+    }
+
     public function verificarCapacidadeLugares()
     {
         //Verifica se tem um avião atribuído
