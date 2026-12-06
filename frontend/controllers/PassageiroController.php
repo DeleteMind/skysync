@@ -6,6 +6,7 @@ use common\models\Passageiro;
 use common\models\User;
 use frontend\models\PassageiroSearch;
 use Yii;
+use yii\filters\AccessControl;
 use yii\web\Controller;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
@@ -24,65 +25,25 @@ class PassageiroController extends Controller
         return array_merge(
             parent::behaviors(),
             [
+                'access' => [
+                    'class' => AccessControl::class,
+                    'rules' => [
+                        [
+                            'actions' => ['update', 'delete'],
+                            'allow' => true,
+                            'roles' => ['@'],
+                        ],
+                    ],
+                ],
+                // Eliminar conta só por POST
                 'verbs' => [
-                    'class' => VerbFilter::className(),
+                    'class' => VerbFilter::class,
                     'actions' => [
                         'delete' => ['POST'],
                     ],
                 ],
             ]
         );
-    }
-
-    /**
-     * Lists all Passageiro models.
-     *
-     * @return string
-     */
-    public function actionIndex()
-    {
-        $searchModel = new PassageiroSearch();
-        $dataProvider = $searchModel->search($this->request->queryParams);
-
-        return $this->render('index', [
-            'searchModel' => $searchModel,
-            'dataProvider' => $dataProvider,
-        ]);
-    }
-
-    /**
-     * Displays a single Passageiro model.
-     * @param int $id ID
-     * @return string
-     * @throws NotFoundHttpException if the model cannot be found
-     */
-    public function actionView($id)
-    {
-        return $this->render('view', [
-            'model' => $this->findModel($id),
-        ]);
-    }
-
-    /**
-     * Creates a new Passageiro model.
-     * If creation is successful, the browser will be redirected to the 'view' page.
-     * @return string|\yii\web\Response
-     */
-    public function actionCreate()
-    {
-        $model = new Passageiro();
-
-        if ($this->request->isPost) {
-            if ($model->load($this->request->post()) && $model->save()) {
-                return $this->redirect(['view', 'id' => $model->id]);
-            }
-        } else {
-            $model->loadDefaultValues();
-        }
-
-        return $this->render('create', [
-            'model' => $model,
-        ]);
     }
 
     /**
@@ -98,11 +59,18 @@ class PassageiroController extends Controller
             throw new ForbiddenHttpException('Não tem acesso.');
         }
         $user = User::findOne($id);
+
+        //Acrescentado para não dar erro do Yii ao user
+        // User inexistente ou sem passageiro
+        if ($user == null || $user->passageiro == null) {
+            throw new ForbiddenHttpException('Não tem permissão!');
+        }
+
         // a linha de baixo usa a relação com o user para saber
         // qual o id da tabela passageiro a partir do parametro id da função actionView
         $idPassageiro = $user->passageiro->id;
 
-        // Proteção para garantir que o passageiro veja apenas o seu perfil
+        // Proteção para garantir que o passageiro veja e altere apenas o seu perfil
         if (Yii::$app->user->id == $user->passageiro->user_id) {
             $model = $this->findModel($idPassageiro);
 
@@ -118,27 +86,28 @@ class PassageiroController extends Controller
         }
     }
 
-    /**
-     * Deletes an existing Passageiro model.
-     * If deletion is successful, the browser will be redirected to the 'index' page.
-     * @param int $id ID
-     * @return \yii\web\Response
-     * @throws NotFoundHttpException if the model cannot be found
-     */
-    public function actionDelete($id)
+// Eliminar a MINHA conta e terminar a sessão
+    public function actionDelete()
     {
-        $this->findModel($id)->delete();
+        // RBAC: só passageiros
+        if (!Yii::$app->user->can('apagarDadosPassageiro')) {
+            throw new ForbiddenHttpException('Não tem acesso.');
+        }
 
-        return $this->redirect(['index']);
+        // User autenticado (nunca um id vindo da URL)
+        $user = Yii::$app->user->identity;
+
+        // Desativa a conta (não apaga: mantém os bilhetes no histórico)
+        $user->status = User::STATUS_DELETED;
+        $user->save(false); // false = grava sem validar
+
+        // Termina a sessão
+        Yii::$app->user->logout();
+
+        Yii::$app->session->setFlash('success', 'A sua conta foi eliminada.');
+        return $this->goHome();
     }
 
-    /**
-     * Finds the Passageiro model based on its primary key value.
-     * If the model is not found, a 404 HTTP exception will be thrown.
-     * @param int $id ID
-     * @return Passageiro the loaded model
-     * @throws NotFoundHttpException if the model cannot be found
-     */
     protected function findModel($id)
     {
         if (($model = Passageiro::findOne(['id' => $id])) !== null) {
