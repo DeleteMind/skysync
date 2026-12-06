@@ -9,8 +9,8 @@ use yii\widgets\DetailView;
 
 
 $this->title = "Utilizador: " . $model->username;
-$this->params['breadcrumbs'][] = ['label' => 'Users', 'url' => ['index']];
-$this->params['breadcrumbs'][] = $this->title;
+$this->params['breadcrumbs'][] = ['label' => 'Utilizadores', 'url' => ['index']];
+$this->params['breadcrumbs'][] = $model->username;
 \yii\web\YiiAsset::register($this);
 ?>
 

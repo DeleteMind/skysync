@@ -7,8 +7,7 @@ use yii\helpers\Html;
 
 $this->title = 'Alterar dados de: ' .  $model->nome;
 $this->params['breadcrumbs'][] = ['label' => 'Companhia Aereas', 'url' => ['index']];
-$this->params['breadcrumbs'][] = ['label' => $model->id, 'url' => ['view', 'id' => $model->id]];
-$this->params['breadcrumbs'][] = 'Update';
+$this->params['breadcrumbs'][] = 'Editar';
 ?>
 <div class="companhia-aerea-update">
 

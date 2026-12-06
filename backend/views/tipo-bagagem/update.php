@@ -7,8 +7,7 @@ use yii\helpers\Html;
 
 $this->title = 'Alterar dados do tipo de bagagem: ' . $model->nome;
 $this->params['breadcrumbs'][] = ['label' => 'Tipo Bagagems', 'url' => ['index']];
-$this->params['breadcrumbs'][] = ['label' => $model->id, 'url' => ['view', 'id' => $model->id]];
-$this->params['breadcrumbs'][] = 'Update';
+$this->params['breadcrumbs'][] = 'Editar';
 ?>
 <div class="tipo-bagagem-update">
     

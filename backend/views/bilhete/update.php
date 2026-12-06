@@ -5,10 +5,9 @@ use yii\helpers\Html;
 /** @var yii\web\View $this */
 /** @var common\models\Bilhete $model */
 
-$this->title = 'Update Bilhete: ' . $model->id;
+$this->title = 'Update Bilhete: ' . $model->numero;
 $this->params['breadcrumbs'][] = ['label' => 'Bilhetes', 'url' => ['index']];
-$this->params['breadcrumbs'][] = ['label' => $model->id, 'url' => ['view', 'id' => $model->id]];
-$this->params['breadcrumbs'][] = 'Update';
+$this->params['breadcrumbs'][] = 'Editar';
 ?>
 <div class="bilhete-update">
 
