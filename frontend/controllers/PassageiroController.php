@@ -75,7 +75,7 @@ class PassageiroController extends Controller
             $model = $this->findModel($idPassageiro);
 
             if ($this->request->isPost && $model->load($this->request->post()) && $model->save()) {
-                return $this->redirect(['view', 'id' => $model->id]);
+                return $this->redirect(['update', 'id' => $model->id]);
             }
 
             return $this->render('update', [
