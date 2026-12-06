@@ -20,7 +20,7 @@ class VooController extends Controller
 
     //Adicionado o ACF para mostrar que é intencional tanto os visitantes
     //como os utilizadores com sessão poderem aceder ao index + view
-    
+
     public function behaviors()
     {
         return array_merge(
