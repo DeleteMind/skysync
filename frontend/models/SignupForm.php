@@ -75,6 +75,15 @@ class SignupForm extends Model
             return null;
         }
 
+        // Procura um passageiro com este número de documento
+        $existente = Passageiro::findOne(['numero_documento' => $this->numero_documento]);
+
+        // Existe e a conta dele foi apagada (soft delete) → erro
+        if ($existente != null && $existente->user->status == User::STATUS_DELETED) {
+            $this->addError('numero_documento', 'Este documento pertence a uma conta que foi eliminada. Contacte os administradores');
+            return null;
+        }
+
         //$transaction = Yii::$app->db->beginTransaction();
         try {
             //Criar o user
