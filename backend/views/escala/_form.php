@@ -30,16 +30,18 @@ use common\models\Aeroporto;
     ]) ?>
 
 
-    <?php if($model->isNewRecord): ?>
-        <?= $form->field($model, 'voo_id')
-            ->dropDownList($voos, ['prompt' => 'Escolha o voo'])
-        ->label('Voo') ?>
+    <!-- o voo vem sempre do link da página do voo -->
+    <p><strong>Voo:</strong> <?= $model->voo->numero ?></p>
+
+
+    <!--Se for uma nova criação entra no if se for update entra no else -->
+    <?php if ($model->isNewRecord): ?>
+        <?= $form->field($model, 'aeroporto_id')
+                ->dropDownList($aeroportos, ['prompt' => 'Escolha o Aeroporto'])
+                ->label('Aeroporto') ?>
+    <?php else: ?>
+        <p><strong>Aeroporto:</strong> <?= $model->aeroporto->nome ?></p>
     <?php endif; ?>
-
-
-    <?= $form->field($model, 'aeroporto_id')
-            ->dropDownList($aeroportos, ['prompt' => 'Escolha o Aeroporto'])
-            ->label('Aeroporto') ?>
 
 
     <?= $form->field($model, 'ordem')
@@ -61,4 +63,36 @@ use common\models\Aeroporto;
 
     <?php ActiveForm::end(); ?>
 
+<!--    $model->voo, devolve um objeto Voo-->
+    <?php if ($model->voo): ?>
+<!--         Aqui faz dois saltos, o primeiro $model->voo vai ao modelo Escala e corre o metodo getVoo, devolvendo um objeto voo com o seu id_voo-->
+<!--        depois já dentro do modelo voo vai a ->numero que é uma coluna da tabela voo-->
+        <h5>Escalas do voo <?= $model->voo->numero ?></h5>
+
+        <?php if (empty($model->voo->escalas)): ?>
+            <p>Não existem escalas para este voo</p>
+        <?php else: ?>
+            <table class="table table-striped">
+                <tr>
+                    <th>Ordem</th>
+                    <th>Aeroporto</th>
+                    <th>Partida</th>
+                    <th>Chegada</th>
+                </tr>
+
+
+                <?php foreach ($model->voo->escalas as $escala): ?>
+                    <tr>
+                        <td><?= $escala->ordem ?></td>
+                        <td><?= $escala->aeroporto->nome ?></td>
+                        <td><?= $escala->hora_partida ?></td>
+                        <td><?= $escala->hora_chegada ?></td>
+
+                    </tr>
+                <?php endforeach; ?>
+            </table>
+        <?php endif; ?>
+    <?php endif; ?>
+
 </div>
+

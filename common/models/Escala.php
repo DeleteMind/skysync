@@ -76,7 +76,9 @@ class Escala extends \yii\db\ActiveRecord
      */
     public function getVoo()
     {
+        // procura na tabela Voo onde o 'id' seja igual ao 'voo_id' da tabela da escala
         return $this->hasOne(Voo::class, ['id' => 'voo_id']);
     }
+
 
 }

@@ -169,7 +169,9 @@ class Voo extends \yii\db\ActiveRecord
      */
     public function getEscalas()
     {
-        return $this->hasMany(Escala::class, ['voo_id' => 'id']);
+        // para encontrar todas as escalas deste voo, vai a tabela escala e traz todas as linhas
+        // cujo o 'voo_id' seja igual ao 'id' do voo
+        return $this->hasMany(Escala::class, ['voo_id' => 'id'])->orderBy('ordem');
     }
 
 

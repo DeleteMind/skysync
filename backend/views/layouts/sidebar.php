@@ -55,7 +55,6 @@ $logo = '<span class="logo-mark"><svg viewBox="0 0 24 24" fill="none" stroke="cu
                     ['label' => 'Companhias Aéreas', 'icon' => 'building', 'url' => ['/companhia-aerea/index'], 'visible' => $user->can('admin')],
                     ['label' => 'Aviões',  'icon' => 'plane', 'url' => ['/aviao/index'], 'visible' => $user->can('gestor')],
                     ['label' => 'Voos', 'icon' => 'plane-departure', 'url' => ['/voo/index'], 'visible' => $user->can('gestor')],
-                    ['label' => 'Escalas', 'icon' => 'route', 'url' => ['/escala/index'], 'visible' => $user->can('gestor')],
                     ['label' => 'Bilhetes', 'icon' => 'ticket-alt', 'url' => ['/bilhete/index'], 'visible' => $user->can('gestor')],
                     ['label' => 'Bagagens', 'icon' => 'suitcase-rolling', 'url' => ['/bagagem/index'], 'visible' => $user->can('gestor')],
                     ['label' => 'Tipos de Bagagem', 'icon' => 'tags', 'url' => ['/tipo-bagagem/index'], 'visible' => $user->can('admin')],
