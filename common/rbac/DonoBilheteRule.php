@@ -27,5 +27,7 @@ class DonoBilheteRule extends Rule
 
             return $passageiro !== null && $bilhete->passageiro_id == $passageiro->id;
         }
+
+        return false;
     }
 }

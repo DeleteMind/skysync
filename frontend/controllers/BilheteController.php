@@ -46,57 +46,49 @@ class BilheteController extends Controller
      */
     public function actionIndex()
     {
-            $searchModel = new BilheteSearch();
-            $dataProvider = $searchModel->search($this->request->queryParams);
+        // Passageiro do user autenticado
+        $passageiro = Passageiro::findOne(['user_id' => Yii::$app->user->id]);
 
-            //$meses = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+        if ($passageiro == null) {
+            throw new ForbiddenHttpException('A sua conta não tem um perfil de passageiro.');
+        }
 
+        // SÓ os bilhetes deste passageiro (Em vez do RBAC define-se aqui a permissão)
+        $query = Bilhete::find()
+            ->joinWith('voo')
+            ->where(['bilhete.passageiro_id' => $passageiro->id]);
 
-            // A mesma pesquisa do BilheteSearch (só os bilhetes do passageiro), dividida em duas listas
-            $agora = date('Y-m-d H:i:s');
+        $agora = date('Y-m-d H:i:s');
 
-            $proximasProvider = new ActiveDataProvider([
-                'query' => (clone $dataProvider->query)->joinWith('voo')
-                    ->andWhere(['>=', 'voo.hora_partida_prevista', $agora])
-                    ->andWhere(['!=', 'bilhete.estado', Bilhete::ESTADO_CANCELADO])
-                    ->orderBy('voo.hora_partida_prevista'),
-                'pagination' => ['pageParam' => 'pag-proximas'],
-            ]);
+        // Próximas viagens: voo ainda não partiu e bilhete não cancelado
+        $proximasProvider = new ActiveDataProvider([
+            'query' => (clone $query)
+                ->andWhere(['>=', 'voo.hora_partida_prevista', $agora])
+                ->andWhere(['!=', 'bilhete.estado', Bilhete::ESTADO_CANCELADO])
+                ->orderBy('voo.hora_partida_prevista'),
+            'pagination' => ['pageParam' => 'pag-proximas'], // paginação independente
+        ]);
 
-            $historicoProvider = new ActiveDataProvider([
-                'query' => (clone $dataProvider->query)->joinWith('voo')
-                    ->andWhere(['or', ['<', 'voo.hora_partida_prevista', $agora], ['bilhete.estado' => Bilhete::ESTADO_CANCELADO]])
-                    ->orderBy(['voo.hora_partida_prevista' => SORT_DESC]),
-                'pagination' => ['pageParam' => 'pag-historico'],
-            ]);
+        // Histórico: voo já partiu OU bilhete cancelado
+        $historicoProvider = new ActiveDataProvider([
+            'query' => (clone $query)
+                ->andWhere(['or',
+                    ['<', 'voo.hora_partida_prevista', $agora],
+                    ['bilhete.estado' => Bilhete::ESTADO_CANCELADO],
+                ])
+                ->orderBy(['voo.hora_partida_prevista' => SORT_DESC]),
+            'pagination' => ['pageParam' => 'pag-historico'], // paginação independente
+        ]);
 
-            $nome = Yii::$app->user->identity->passageiro->nome ?? Yii::$app->user->identity->username;
-            //$iata = fn($a) => $a->codigo_iata ?: $a->codigo;
-
-            $proximasTotalCount = $proximasProvider->getTotalCount();
-
-            $historicoTotalCount = $historicoProvider->getTotalCount();
-
-            return $this->render('index', [
-                'proximasProvider' => $proximasProvider,
-                'historicoProvider' => $historicoProvider,
-                'proximasTotalCount' => $proximasTotalCount,
-                'historicoTotalCount' => $historicoTotalCount,
-                //'meses' => $meses,
-                //'iata' => $iata,
-                'nome' => $nome,
-            ]);
-        //}
+        return $this->render('index', [
+            'proximasProvider' => $proximasProvider,
+            'historicoProvider' => $historicoProvider,
+            'proximasTotalCount' => $proximasProvider->getTotalCount(),
+            'historicoTotalCount' => $historicoProvider->getTotalCount(),
+            'nome' => $passageiro->nome,
+        ]);
     }
 
-
-
-    /**
-     * Displays a single Bilhete model.
-     * @param int $id ID
-     * @return string
-     * @throws NotFoundHttpException if the model cannot be found
-     */
     public function actionView($id)
     {
         //Obtém o Voo
