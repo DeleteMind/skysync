@@ -7,32 +7,23 @@ use yii\widgets\DetailView;
 /** @var yii\web\View $this */
 /** @var common\models\Bilhete $model */
 
-$voo = $model->voo;
+
 $this->title = 'Cartão de embarque ' . $model->numero;
 
-$partida = strtotime($voo->hora_partida_prevista);
-$chegada = strtotime($voo->hora_chegada_prevista);
-$iata = fn($a) => $a->codigo_iata ?: $a->codigo;
 ?>
 <div class="bilhete-view ci-wrap" style="padding-top: 48px">
 
-    <?php if ($model->check_in): ?>
-        <!-- PASSO 3 — Cartão de embarque (RF-FO-25) -->
-        <div class="alert ok" style="margin-bottom: 24px">
-            <i data-lucide="circle-check"></i>
-            <div>
-                <b>Check-in feito.</b>
-                <?php if ($model->data_check_in): ?>
-                    Em <?= date('d/m/Y \à\s H:i', strtotime($model->data_check_in)) ?>.
-                <?php endif ?>
-            </div>
+    <!-- PASSO 3 — Cartão de embarque (RF-FO-25) -->
+    <!-- Só chega aqui com check-in feito (o controller garante isso) -->
+    <div class="alert ok" style="margin-bottom: 24px">
+        <i data-lucide="circle-check"></i>
+        <div>
+            <b>Check-in feito.</b>
+            <?php if ($model->data_check_in): ?>
+                Em <?= date('d/m/Y \à\s H:i', strtotime($model->data_check_in)) ?>.
+            <?php endif ?>
         </div>
-    <?php else: ?>
-        <div class="alert warn" style="margin-bottom: 24px">
-            <i data-lucide="triangle-alert"></i>
-            <div>Este bilhete ainda não tem check-in. <?= Html::a('Fazer check-in', ['index'], ['style' => 'font-weight: 600; text-decoration: underline']) ?></div>
-        </div>
-    <?php endif ?>
+    </div>
 
     <div class="ticket">
         <div class="ticket-main">
@@ -54,21 +45,21 @@ $iata = fn($a) => $a->codigo_iata ?: $a->codigo;
                 </div>
             </div>
             <?= DetailView::widget([
-                'model' => $model,
-                'options' => ['tag' => 'div', 'class' => 'ticket-fields'],
-                'template' => '<div><div class="k">{label}</div><div class="v">{value}</div></div>',
-                'attributes' => [
-                    'passageiro.nome:text:Passageiro',
-                    'voo.numero:text:Voo',
-                    [
-                        'label' => 'Porta',
-                        'value' => $voo->porta_embarque ?: '—',
+                    'model' => $model,
+                    'options' => ['tag' => 'div', 'class' => 'ticket-fields'],
+                    'template' => '<div><div class="k">{label}</div><div class="v">{value}</div></div>',
+                    'attributes' => [
+                            'passageiro.nome:text:Passageiro',
+                            'voo.numero:text:Voo',
+                            [
+                                    'label' => 'Porta',
+                                    'value' => $voo->porta_embarque ?: '—',
+                            ],
+                            [
+                                    'label' => 'Embarque',
+                                    'value' => date('H:i', $partida - 35 * 60),   // 35 min antes da partida
+                            ],
                     ],
-                    [
-                        'label' => 'Embarque',
-                        'value' => date('H:i', $partida - 35 * 60),   // 35 min antes da partida
-                    ],
-                ],
             ]) ?>
         </div>
         <div class="ticket-stub">

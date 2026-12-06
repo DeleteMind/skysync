@@ -1,6 +1,5 @@
 <?php
 
-use common\models\Bilhete;
 use yii\helpers\Html;
 use yii\widgets\ActiveForm;
 
@@ -12,11 +11,11 @@ use yii\widgets\ActiveForm;
 
 $this->title = 'Check-in online';
 
-
 ?>
 <div class="bilhete-index ci-wrap">
 
     <?php if (!$bilhete): ?>
+        <!-- PASSO 1 — Formulário de pesquisa (nº bilhete + documento) -->
 
         <div class="ci-hero">
             <span class="eyebrow">Abre 48 h antes · fecha 1 h antes</span>
@@ -31,26 +30,27 @@ $this->title = 'Check-in online';
             </div>
         <?php endif ?>
 
+        <!-- GET: pesquisa sem alterar dados -->
         <?php $form = ActiveForm::begin([
-            'action' => ['index'],
-            'method' => 'get',
-            'options' => ['class' => 'card ci-form'],
+                'action' => ['index'],
+                'method' => 'get',
+                'options' => ['class' => 'card ci-form'],
         ]); ?>
-            <div class="field">
-                <label for="tk">Número do bilhete</label>
-                <div class="input-icon">
-                    <i data-lucide="ticket"></i>
-                    <?= Html::activeTextInput($searchModel, 'numero', ['id' => 'tk', 'class' => 'input mono', 'placeholder' => 'SKY-XXXXXX', 'required' => true]) ?>
-                </div>
+        <div class="field">
+            <label for="tk">Número do bilhete</label>
+            <div class="input-icon">
+                <i data-lucide="ticket"></i>
+                <?= Html::activeTextInput($searchModel, 'numero', ['id' => 'tk', 'class' => 'input mono', 'placeholder' => 'SKY-XXXXXX', 'required' => true]) ?>
             </div>
-            <div class="field">
-                <label for="dc">Nº do documento</label>
-                <div class="input-icon">
-                    <i data-lucide="id-card"></i>
-                    <?= Html::textInput('documento', $documento, ['id' => 'dc', 'class' => 'input mono', 'placeholder' => 'Passaporte ou CC', 'required' => true]) ?>
-                </div>
+        </div>
+        <div class="field">
+            <label for="dc">Nº do documento</label>
+            <div class="input-icon">
+                <i data-lucide="id-card"></i>
+                <?= Html::textInput('documento', $documento, ['id' => 'dc', 'class' => 'input mono', 'placeholder' => 'Passaporte ou CC', 'required' => true]) ?>
             </div>
-            <?= Html::submitButton('Continuar <i data-lucide="arrow-right"></i>', ['class' => 'btn btn-accent btn-lg']) ?>
+        </div>
+        <?= Html::submitButton('Continuar <i data-lucide="arrow-right"></i>', ['class' => 'btn btn-accent btn-lg']) ?>
         <?php ActiveForm::end(); ?>
 
         <?php if (Yii::$app->user->isGuest): ?>
@@ -76,19 +76,10 @@ $this->title = 'Check-in online';
             </div>
         </div>
 
-    <?php elseif ($bilhete->check_in): ?>
-        <!-- Já tinha feito check-in -->
-        <div style="padding-top: 48px">
-            <div class="alert ok" style="margin-bottom: 24px">
-                <i data-lucide="circle-check"></i>
-                <div><b>Este bilhete já tem check-in feito.</b></div>
-            </div>
-            <?= Html::a('Ver cartão de embarque', ['view', 'id' => $bilhete->id], ['class' => 'btn btn-accent btn-lg btn-block']) ?>
-        </div>
-
     <?php else: ?>
+        <!-- PASSO 2 — Confirmar dados (o cartão de embarque é mostrado pelo controller) -->
         <?php $voo = $bilhete->voo; ?>
-        <!-- Confirmar dados -->
+
         <div style="padding-top: 48px">
             <?= Html::a('<i data-lucide="arrow-left"></i> Voltar', ['index'], ['class' => 'btn btn-text btn-sm', 'style' => 'margin-bottom: 16px']) ?>
             <h1 class="page-title" style="font-size: 44px">Confirme os seus dados</h1>
@@ -136,15 +127,15 @@ $this->title = 'Check-in online';
                 </div>
             </div>
 
-            <!-- Confirmar = muda check_in para 1 através da actionUpdate -->
-            <?= Html::beginForm(['update', 'id' => $bilhete->id], 'post') ?>
-                <?= Html::hiddenInput('Bilhete[check_in]', 1) ?>
-                <?= Html::hiddenInput('Bilhete[data_check_in]', date('Y-m-d H:i:s')) ?>
-                <label class="check" style="margin-top: 20px">
-                    <input type="checkbox" required />
-                    Declaro que não transporto artigos proibidos na bagagem.
-                </label>
-                <?= Html::submitButton('Confirmar check-in', ['class' => 'btn btn-accent btn-lg btn-block', 'style' => 'margin-top: 20px']) ?>
+            <!-- POST para o index: reenvia nº + documento e o controller valida tudo outra vez -->
+            <?= Html::beginForm(['index'], 'post') ?>
+            <?= Html::hiddenInput('CheckinSearch[numero]', $searchModel->numero) ?>
+            <?= Html::hiddenInput('documento', $documento) ?>
+            <label class="check" style="margin-top: 20px">
+                <input type="checkbox" required />
+                Declaro que não transporto artigos proibidos na bagagem.
+            </label>
+            <?= Html::submitButton('Confirmar check-in', ['class' => 'btn btn-accent btn-lg btn-block', 'style' => 'margin-top: 20px']) ?>
             <?= Html::endForm() ?>
         </div>
     <?php endif ?>
