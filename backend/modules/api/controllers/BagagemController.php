@@ -4,6 +4,7 @@ namespace backend\modules\api\controllers;
 
 use common\models\Bilhete;
 use common\models\Passageiro;
+use common\models\User;
 use yii\rest\ActiveController;
 use yii\filters\auth\HttpBasicAuth;
 use yii\web\ForbiddenHttpException;
@@ -11,6 +12,7 @@ use yii\web\ForbiddenHttpException;
 class BagagemController extends ActiveController
 {
     public $modelClass = 'common\models\Bagagem';
+    public $user = null;
     
     // Define os comportamentos (filtros) aplicados antes de cada ação do controller
     public function behaviors()
@@ -31,16 +33,19 @@ class BagagemController extends ActiveController
     public function authf($username, $password)
     {
         // Procura o utilizador pelo username
-        $user = \common\models\User::findByUsername($username);
+        $user = User::findByUsername($username);
 
         // Se existir e a password estiver correta, autentica o utilizador
         if ($user && $user->validatePassword($password))
         {
+            $this->user = $user;
             return $user;
         }
 
         // Credenciais inválidas: bloqueia o pedido
-        throw new \yii\web\ForbiddenHttpException('No authentication'); //403
+        throw new ForbiddenHttpException('No authentication'); //403
+
+        return null;
     }
 
 
@@ -62,7 +67,7 @@ class BagagemController extends ActiveController
     public function checkAccess($action, $model = null, $params = [])   // action->acao vai fazer, model, registo da bd a mala é opcionional null
     {
         // Vai buscar o passageiro do utilizador que fez login
-        $passageiro = Passageiro::findOne(['user_id' => \Yii::$app->user->id]);
+        $passageiro = Passageiro::findOne(['user_id' => $this->user->id]);
 
         // Update/delete, a mala tem de pertencer a um bilhete deste passageiro
         if ($model && $model->bilhete->passageiro_id != $passageiro->id) {
@@ -74,5 +79,7 @@ class BagagemController extends ActiveController
         if ($bilhete && $bilhete->passageiro_id != $passageiro->id) {
             throw new ForbiddenHttpException('Este bilhete não é seu.');
         }
+
+
     }
 }
