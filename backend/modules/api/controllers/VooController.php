@@ -10,7 +10,16 @@ class VooController extends ActiveController
     // Modelo associado a este controller (usado pelas ações REST padrão e pelas personalizadas)
     public $modelClass = 'common\models\Voo';
 
-     //Ação RESTful que devolve as escalas de um voo.
+
+    public function actions()
+    {
+        $actions = parent::actions();
+        unset($actions['create'], $actions['update'], $actions['delete']);
+        return $actions;
+    }
+
+
+    //Ação RESTful que devolve as escalas de um voo.
      //Rota: GET /api/voos/{id}/escalas
 
     //relacao master/detail
