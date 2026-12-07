@@ -44,8 +44,6 @@ class BagagemController extends ActiveController
 
         // Credenciais inválidas: bloqueia o pedido
         throw new ForbiddenHttpException('No authentication'); //403
-
-        return null;
     }
 
 
@@ -57,7 +55,7 @@ class BagagemController extends ActiveController
 
         // Desativa as opcoes/acoes
         // Sao vistas em GET api/bilhetes/{id}/bagagens, no BilheteController
-        unset($actions['index'], $actions['view']);
+        unset($actions['index'], $actions['view'], $actions['update'], $actions['delete']);
 
         return $actions;
     }
@@ -79,7 +77,19 @@ class BagagemController extends ActiveController
         if ($bilhete && $bilhete->passageiro_id != $passageiro->id) {
             throw new ForbiddenHttpException('Este bilhete não é seu.');
         }
+    }
 
 
+    public function actionBagagemBilhete($bilhete_id)
+    {
+        $modelClass = $this->modelClass;
+        $bagagem = $modelClass::find()->where(['bilhete_id' => $bilhete_id])->all();
+
+        if($bagagem == null)
+        {
+            throw new ForbiddenHttpException('Nenhuma bagagem foi encontrado.');
+        }
+
+        return $bagagem;
     }
 }
