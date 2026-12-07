@@ -81,7 +81,7 @@ class BilheteController extends ActiveController
 
 
     // POST api/bilhetes/comprar
-    // JSON enviado pela app: { "voo_id": 3, "bagagens": [1, 2] }
+// JSON enviado pela app: { "voo_id": 3, "bagagens": [1, 2] }
     public function actionComprar()
     {
         // 1. ler os dados enviados pela app
@@ -93,27 +93,29 @@ class BilheteController extends ActiveController
         if ($voo == null) {
             throw new NotFoundHttpException('Voo não existe.');
         }
+        // e tem de estar à venda (estado, hora e lugares livres)
+        if (!$voo->VooParaVenda()) {
+            throw new ForbiddenHttpException('Este voo não está à venda.');
+        }
 
-        // 3. calcular o total: preço do voo + preço de cada mala
-        $total = $voo->preco_base;
+        // 3. confirmar que os tipos de bagagem existem (antes de gravar alguma coisa)
         $tipos = [];
         foreach ($bagagens as $tipo_id) {
             $tipo = TipoBagagem::findOne($tipo_id);
             if ($tipo == null) {
                 throw new NotFoundHttpException('Tipo de bagagem não existe.');
             }
-            $total = $total + $tipo->preco;
-            $tipos[] = $tipo;   // guarda o tipo para criar a mala depois
+            $tipos[] = $tipo;
         }
 
-        // 4. criar o bilhete
+        // 4. criar o bilhete (o preço começa no preço do voo; o total é calculado no fim)
         $passageiro = Passageiro::findOne(['user_id' => $this->user->id]);
 
         $bilhete = new $this->modelClass;
-        $bilhete->numero = $bilhete::gerarNumero();
+        $bilhete->numero = 'SKY-' . strtoupper(bin2hex(random_bytes(3)));
         $bilhete->passageiro_id = $passageiro->id;
         $bilhete->voo_id = $voo->id;
-        $bilhete->preco_total = $total;
+        $bilhete->preco_total = $voo->preco_base;
         $bilhete->estado = $bilhete::ESTADO_PAGO;
         $bilhete->data_compra = date('Y-m-d H:i:s');
         $bilhete->save();
@@ -128,9 +130,11 @@ class BilheteController extends ActiveController
             $bagagem->save();
         }
 
+        // 6. calcular o total com a função do modelo (voo + malas) e gravar
+        $bilhete->calcularPrecoFinal();
+
         return $bilhete;
     }
-
 
     // POST api/bilhetes/{id}/checkin
     public function actionCheckin($id)
