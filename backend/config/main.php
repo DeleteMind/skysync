@@ -12,10 +12,20 @@ return [
     'basePath' => dirname(__DIR__),
     'controllerNamespace' => 'backend\controllers',
     'bootstrap' => ['log'],
-    'modules' => [],
+    'modules' => [
+
+        //Registar o module da API
+
+         'api' => [ 'class' => 'backend\modules\api\ModuleAPI', ],
+    ],
     'components' => [
         'request' => [
             'csrfParam' => '_csrf-backend',
+
+            // Permite ao Yii executar o código em ficheiro JSON via Yii::$app->request->post()
+            'parsers' => [
+                'application/json' => 'yii\web\JsonParser',
+            ],
         ],
         'user' => [
             'identityClass' => \common\models\User::class,
@@ -43,9 +53,39 @@ return [
             'enablePrettyUrl' => true,
             'showScriptName' => false,
             'rules' => [
+
+                //Registar as rotas dos controladores (modules/api/controllers/...)
+                [
+                    'class' => 'yii\rest\UrlRule',
+                    'controller' => ['api/bilhete','api/user', 'api/passageiro', 'api/tipo-bagagem'],
+                    'pluralize' => true,
+                    //tendo o true dá para fazer as chamadas tanto com o plural como o inverso
+                ],
+                [
+                    'class' => 'yii\rest\UrlRule',
+                    'controller' => ['api/bagagem'],
+                    'pluralize' => true,
+                    'extraPatterns' => [
+                        'GET {bilhete_id}/bagagem' => 'bagagem-bilhete',
+                    ],
+                    'tokens' => [
+                        'bilhete_id' => '<id:\\d+>',   // estamos a definir o parametro do bilhete id, só recebe nº
+                    ]
+                ],
+                [
+                    'class' => 'yii\rest\UrlRule',
+                    'controller' => ['api/voo'],
+                    //Para os extraPatterns tem de se usar o plural se true e o singular se false
+                    'pluralize' => true,
+
+                    //EXTRA-PATTERNS dos Voos
+                    'extraPatterns' => [
+                        'GET {id}/escalas' => 'escalas',
+                        'GET pesquisar'    => 'pesquisar',
+                    ],
+                ],
             ],
         ],
-
     ],
     'params' => $params,
 ];
