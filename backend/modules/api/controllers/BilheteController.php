@@ -130,33 +130,33 @@ class BilheteController extends ActiveController
     public function actionCheckin($id)
     {
         $bilhetemodel = new $this->modelClass;
-        $bilhete = $bilhetemodel::findOne($id);
+        $bilheteEncontrado = $bilhetemodel::findOne($id);
 
-        if (!$bilhete) {
+        if (!$bilheteEncontrado) {
             throw new \yii\web\NotFoundHttpException("Bilhete não existe");
         }
-        if ($bilhete->passageiro->user_id != $this->user->id) {
+        if ($bilheteEncontrado->passageiro->user_id != $this->user->id) {
             throw new \yii\web\ForbiddenHttpException("Este bilhete não é seu");
         }
-        if ($bilhete->estado != $bilhetemodel::ESTADO_PAGO) {
+        if ($bilheteEncontrado->estado != $bilhetemodel::ESTADO_PAGO) {
             throw new \yii\web\ForbiddenHttpException("Este bilhete não permite check-in");
         }
 
         // só entre 48h e 1h antes da partida
-        $partida = strtotime($bilhete->voo->hora_partida_prevista);
+        $partida = strtotime($bilheteEncontrado->voo->hora_partida_prevista);
         if (time() < $partida - 48 * 3600 || time() > $partida - 3600) {
             throw new \yii\web\ForbiddenHttpException("O check-in não está disponível");
         }
 
-        $bilhete->check_in = 1;
-        $bilhete->data_check_in = date('Y-m-d H:i:s');
+        $bilheteEncontrado->check_in = 1;
+        $bilheteEncontrado->data_check_in = date('Y-m-d H:i:s');
 
-        if ($bilhete->save()) {
-            return $bilhete;
+        if ($bilheteEncontrado->save()) {
+            return $bilheteEncontrado;
         }
 
         \Yii::$app->response->statusCode = 422;
-        return $bilhete->getErrors();
+        return $bilheteEncontrado->getErrors();
     }
 
 
@@ -164,26 +164,26 @@ class BilheteController extends ActiveController
     public function actionCancelar($id)
     {
         $bilhetemodel = new $this->modelClass;
-        $ret = $bilhetemodel::findOne($id);
+        $bilheteEncontrado = $bilhetemodel::findOne($id);
 
-        if (!$ret) {
+        if (!$bilheteEncontrado) {
             throw new \yii\web\NotFoundHttpException("Bilhete não existe");
         }
-        if ($ret->passageiro->user_id != $this->user->id) {
+        if ($bilheteEncontrado->passageiro->user_id != $this->user->id) {
             throw new \yii\web\ForbiddenHttpException("Este bilhete não é seu");
         }
-        if (time() >= strtotime($ret->voo->hora_partida_prevista)) {
+        if (time() >= strtotime($bilheteEncontrado->voo->hora_partida_prevista)) {
             throw new \yii\web\ForbiddenHttpException("O voo já partiu");
         }
 
-        $ret->estado = $bilhetemodel::ESTADO_CANCELADO;
+        $bilheteEncontrado->estado = $bilhetemodel::ESTADO_CANCELADO;
 
-        if ($ret->save()) {
-            return $ret;
+        if ($bilheteEncontrado->save()) {
+            return $bilheteEncontrado;
         }
 
         \Yii::$app->response->statusCode = 422;
-        return $ret->getErrors();
+        return $bilheteEncontrado->getErrors();
     }
 
 
@@ -191,16 +191,16 @@ class BilheteController extends ActiveController
     public function actionBagagens($id)
     {
         $bilhetemodel = new $this->modelClass;
-        $ret = $bilhetemodel::findOne($id);
+        $bilheteEncontrado = $bilhetemodel::findOne($id);
 
-        if (!$ret) {
+        if (!$bilheteEncontrado) {
             throw new \yii\web\NotFoundHttpException("Bilhete não existe");
         }
-        if ($ret->passageiro->user_id != $this->user->id) {
+        if ($bilheteEncontrado->passageiro->user_id != $this->user->id) {
             throw new \yii\web\ForbiddenHttpException("Este bilhete não é seu");
         }
 
-        return $ret->bagagems;   // relação getBagagems do modelo Bilhete
+        return $bilheteEncontrado->bagagems;   // relação getBagagems do modelo Bilhete
     }
 
 
