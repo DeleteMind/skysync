@@ -104,12 +104,8 @@ return [
                     'extraPatterns' => [
                         'GET {id}/escalas' => 'escalas',               // 'escalas' é 'actionEscalas'
                         'GET pesquisar' => 'pesquisar',                // 'pesquisar' é 'actionPesquisar'
-                        'GET partidas/{aeroporto}' => 'partidas',      // 'partidas' é 'actionPartidas'
-                        'GET chegadas/{aeroporto}' => 'chegadas',      // 'chegadas' é 'actionChegadas'
-                    ],
-                    'tokens' => [
-                        '{id}' => '<id:\\d+>',                 // manter o {id} (para a view e as escalas)
-                        '{aeroporto}' => '<aeroporto:\\d+>',   // o novo parâmetro, só números
+                        'GET partidas' => 'partidas',      // 'partidas' é 'actionPartidas'
+                        'GET chegadas' => 'chegadas',      // 'chegadas' é 'actionChegadas'
                     ],
                 ],
             ],

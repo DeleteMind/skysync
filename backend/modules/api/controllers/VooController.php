@@ -83,37 +83,36 @@ class VooController extends ActiveController
     }
 
 
-    // GET api/voos/partidas/{aeroporto}  → separador "Partidas" (voos de hoje que saem)
-    public function actionPartidas($aeroporto)
+    // GET api/voos/partidas  → separador "Partidas": voos que partem hoje (todos os aeroportos)
+    public function actionPartidas()
     {
         $voomodel = new $this->modelClass;
         $voos = $voomodel::find()
-            ->where(['aeroporto_origem_id' => $aeroporto])
-            ->andWhere(['DATE(hora_partida_prevista)' => date('Y-m-d')])
+            ->where(['DATE(hora_partida_prevista)' => date('Y-m-d')])   // só hoje
             ->orderBy('hora_partida_prevista')
             ->all();
 
         $resultado = [];
         foreach ($voos as $voo) {
             $resultado[] = [
-                'hora' => date('H:i', strtotime($voo->hora_partida_prevista)),
-                'aeroporto' => $voo->aeroportoDestino->nome,
-                'numero' => $voo->numero,
-                'porta' => $voo->porta_embarque,
-                'estado' => $voo->estado,
+                'hora' => date('H:i', strtotime($voo->hora_partida_prevista)),   // ex.: 09:55
+                'origem' => $voo->aeroportoOrigem->nome,                          // ex.: Lisboa
+                'destino' => $voo->aeroportoDestino->nome,                        // ex.: Porto
+                'numero' => $voo->numero,                                         // ex.: TP1944
+                'porta' => $voo->porta_embarque,                                  // ex.: A04
+                'estado' => $voo->estado,                                         // ex.: embarque
             ];
         }
         return $resultado;
     }
 
 
-    // GET api/voos/chegadas/{aeroporto}  → separador "Chegadas" (voos de hoje que chegam)
-    public function actionChegadas($aeroporto)
+    // GET api/voos/chegadas  → separador "Chegadas": voos que chegam hoje (todos os aeroportos)
+    public function actionChegadas()
     {
         $voomodel = new $this->modelClass;
         $voos = $voomodel::find()
-            ->where(['aeroporto_destino_id' => $aeroporto])
-            ->andWhere(['DATE(hora_chegada_prevista)' => date('Y-m-d')])
+            ->where(['DATE(hora_chegada_prevista)' => date('Y-m-d')])   // só hoje
             ->orderBy('hora_chegada_prevista')
             ->all();
 
@@ -121,7 +120,8 @@ class VooController extends ActiveController
         foreach ($voos as $voo) {
             $resultado[] = [
                 'hora' => date('H:i', strtotime($voo->hora_chegada_prevista)),
-                'aeroporto' => $voo->aeroportoOrigem->nome,
+                'origem' => $voo->aeroportoOrigem->nome,
+                'destino' => $voo->aeroportoDestino->nome,
                 'numero' => $voo->numero,
                 'porta' => $voo->porta_embarque,
                 'estado' => $voo->estado,
@@ -129,4 +129,5 @@ class VooController extends ActiveController
         }
         return $resultado;
     }
+
 }
