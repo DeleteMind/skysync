@@ -65,12 +65,14 @@ return [
                 [
                     'class' => 'yii\rest\UrlRule',
                     'controller' => 'api/aeroporto',
+                    'pluralize' => true,
                     'only' => ['index'],
                 ],
                 // User
                 [
                     'class' => 'yii\rest\UrlRule',
                     'controller' => 'api/user',
+                    'pluralize' => true,
                     'extraPatterns' => [
                         'GET login' => 'login',
                         'POST registo' => 'registo',
@@ -84,6 +86,7 @@ return [
                 [
                     'class' => 'yii\rest\UrlRule',
                     'controller' => 'api/bilhete',
+                    'pluralize' => true,
                     'extraPatterns' => [
                         'GET meus' => 'meus',                  // 'meus' é 'actionMeus'
                         'POST comprar' => 'comprar',           // 'comprar' é 'actionComprar'
@@ -97,6 +100,7 @@ return [
                 [
                     'class' => 'yii\rest\UrlRule',
                     'controller' => 'api/voo',
+                    'pluralize' => true,
                     'extraPatterns' => [
                         'GET {id}/escalas' => 'escalas',               // 'escalas' é 'actionEscalas'
                         'GET pesquisar' => 'pesquisar',                // 'pesquisar' é 'actionPesquisar'

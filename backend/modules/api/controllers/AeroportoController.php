@@ -4,12 +4,12 @@ namespace backend\modules\api\controllers;
 
 use yii\rest\ActiveController;
 
-// Público e só de leitura: serve para escolher a origem e o destino na Pesquisa
+// Público e só de leitura: listas Origem e Destino da Pesquisa
 class AeroportoController extends ActiveController
 {
     public $modelClass = 'common\models\Aeroporto';
 
-    // desliga todas as ações automáticas; a lista é a nossa actionIndex
+    // desliga todas as automáticas (o index automático só dava 20 de cada vez)
     public function actions()
     {
         $actions = parent::actions();
@@ -18,25 +18,14 @@ class AeroportoController extends ActiveController
     }
 
     // GET api/aeroportos
-    // Na app: listas "Origem" e "Destino" do ecrã Pesquisa
     public function actionIndex()
     {
-        $modelClass = $this->modelClass;
-
-        // só aeroportos com código IATA, por nome (como no _form das escalas)
-        $aeroportos = $modelClass::find()
+        $aeroportomodel = new $this->modelClass;
+        $recs = $aeroportomodel::find()
+            ->select(['id', 'nome', 'codigo_iata'])
             ->where(['not', ['codigo_iata' => null]])
             ->orderBy('nome')
             ->all();
-
-        $resultado = [];
-        foreach ($aeroportos as $aeroporto) {
-            $resultado[] = [
-                'id' => $aeroporto->id,                  // é este que vai para a pesquisa (?origem=...)
-                'nome' => $aeroporto->nome,              // ex.: Lisboa
-                'codigo' => $aeroporto->codigo_iata,     // ex.: LIS
-            ];
-        }
-        return $resultado;
+        return $recs;
     }
 }
