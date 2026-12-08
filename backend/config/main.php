@@ -57,10 +57,24 @@ return [
                 //Registar as rotas dos controladores (modules/api/controllers/...)
                 [
                     'class' => 'yii\rest\UrlRule',
-                    'controller' => ['api/bilhete','api/user', 'api/passageiro', 'api/tipo-bagagem'],
+                    'controller' => ['api/user', 'api/passageiro', 'api/tipo-bagagem'],
                     'pluralize' => true,
                     //tendo o true dá para fazer as chamadas tanto com o plural como o inverso
                 ],
+
+                // Bilhete
+                [
+                    'class' => 'yii\rest\UrlRule',
+                    'controller' => 'api/bilhete',
+                    'extraPatterns' => [
+                        'GET meus' => 'meus',                  // 'meus' é 'actionMeus'
+                        'POST comprar' => 'comprar',           // 'comprar' é 'actionComprar'
+                        'PUT {id}/checkin' => 'checkin',      // 'checkin' é 'actionCheckin'
+                        'PUT {id}/cancelar' => 'cancelar',    // 'cancelar' é 'actionCancelar'
+                        'GET {id}/bagagens' => 'bagagens',     // 'bagagens' é 'actionBagagens'
+                    ],
+                ],
+
                 [
                     'class' => 'yii\rest\UrlRule',
                     'controller' => ['api/bagagem'],
