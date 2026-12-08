@@ -142,4 +142,39 @@ class UserController extends ActiveController
             'passageiro' => $passageiro,
         ];
     }
+
+    // DELETE api/users/perfil
+    // Na app: botão "Apagar conta" no ecrã "O meu perfil"
+    public function actionApagar()
+    {
+        // 1. passageiro do user autenticado
+        $passageiro = Passageiro::findOne(['user_id' => $this->user->id]);
+
+        // 2. cancelar os bilhetes futuros desse passageiro
+        $cancelados = 0;
+        foreach ($passageiro->bilhetes as $bilhete) {
+
+            // só bilhetes ativos (reservados ou pagos)
+            $ativo = $bilhete->estado == $bilhete::ESTADO_RESERVADO
+                || $bilhete->estado == $bilhete::ESTADO_PAGO;
+
+            // só voos que ainda não partiram
+            $futuro = strtotime($bilhete->voo->hora_partida_prevista) > time();
+
+            if ($ativo && $futuro) {
+                $bilhete->estado = $bilhete::ESTADO_CANCELADO;
+                $bilhete->updateAttributes(['estado']);   // grava só o estado
+                $cancelados++;
+            }
+        }
+
+        // 3. a conta passa a apagada (soft delete)
+        $this->user->status = $this->user::STATUS_DELETED;
+        $this->user->updateAttributes(['status']);
+
+        return [
+            'mensagem' => 'Conta apagada',
+            'bilhetes_cancelados' => $cancelados,
+        ];
+    }
 }
