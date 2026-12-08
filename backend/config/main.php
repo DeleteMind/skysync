@@ -57,7 +57,7 @@ return [
                 //Registar as rotas dos controladores (modules/api/controllers/...)
                 [
                     'class' => 'yii\rest\UrlRule',
-                    'controller' => ['api/passageiro', 'api/tipo-bagagem'],
+                    'controller' => ['api/tipo-bagagem'],
                     'pluralize' => true,
                     //tendo o true dá para fazer as chamadas tanto com o plural como o inverso
                 ],
@@ -73,7 +73,7 @@ return [
                     ],
                 ],
 
-                // Bilhete
+                // BILHETE
                 [
                     'class' => 'yii\rest\UrlRule',
                     'controller' => 'api/bilhete',
@@ -86,27 +86,19 @@ return [
                     ],
                 ],
 
+                // VOO
                 [
                     'class' => 'yii\rest\UrlRule',
-                    'controller' => ['api/bagagem'],
-                    'pluralize' => true,
+                    'controller' => 'api/voo',
                     'extraPatterns' => [
-                        'GET {bilhete_id}/bagagem' => 'bagagem-bilhete',
+                        'GET {id}/escalas' => 'escalas',               // 'escalas' é 'actionEscalas'
+                        'GET pesquisar' => 'pesquisar',                // 'pesquisar' é 'actionPesquisar'
+                        'GET partidas/{aeroporto}' => 'partidas',      // 'partidas' é 'actionPartidas'
+                        'GET chegadas/{aeroporto}' => 'chegadas',      // 'chegadas' é 'actionChegadas'
                     ],
                     'tokens' => [
-                        'bilhete_id' => '<id:\\d+>',   // estamos a definir o parametro do bilhete id, só recebe nº
-                    ]
-                ],
-                [
-                    'class' => 'yii\rest\UrlRule',
-                    'controller' => ['api/voo'],
-                    //Para os extraPatterns tem de se usar o plural se true e o singular se false
-                    'pluralize' => true,
-
-                    //EXTRA-PATTERNS dos Voos
-                    'extraPatterns' => [
-                        'GET {id}/escalas' => 'escalas',
-                        'GET pesquisar'    => 'pesquisar',
+                        '{id}' => '<id:\\d+>',                 // manter o {id} (para a view e as escalas)
+                        '{aeroporto}' => '<aeroporto:\\d+>',   // o novo parâmetro, só números
                     ],
                 ],
             ],

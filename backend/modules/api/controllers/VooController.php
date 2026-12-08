@@ -10,7 +10,10 @@ class VooController extends ActiveController
     // Modelo associado a este controller (usado pelas ações REST padrão e pelas personalizadas)
     public $modelClass = 'common\models\Voo';
 
+    // Este controller é público (sem behaviors de autenticação): os voos são informação pública
 
+
+    // Das ações automáticas, só ficam o "index" (GET api/voos) e a "view" (GET api/voos/{id})
     public function actions()
     {
         $actions = parent::actions();
@@ -19,34 +22,28 @@ class VooController extends ActiveController
     }
 
 
-    //Ação RESTful que devolve as escalas de um voo.
-     //Rota: GET /api/voos/{id}/escalas
-
-    //relacao master/detail
+    // GET api/voos/{id}/escalas
+    // Na app: escalas no detalhe do voo (relação master/detail)
     public function actionEscalas($id)
     {
-        // Nome da classe do modelo (Voo), guardado em $modelClass
         $modelClass = $this->modelClass;
 
         // Procura o voo pela chave primária; devolve null se não existir
         $voo = $modelClass::findOne($id);
 
-        // Se o voo não existir, lança uma exceção que o Yii converte numa resposta 404
+        // Se o voo não existir, o Yii responde 404
         if ($voo === null) {
             throw new NotFoundHttpException("O voo com id $id não existe.");
         }
 
-        // Devolve as escalas através da relação getEscalas() do modelo Voo;
-        // o serializer converte os objetos Escala em JSON automaticamente
+        // Devolve as escalas através da relação getEscalas() do modelo Voo
         return $voo->escalas;
     }
 
 
-     //Ação RESTful para pesquisar voos por origem, destino e datas.
-     //Rota: GET /api/voos/pesquisar?origem=1&destino=2&dataPartida=2026-12-20
-
-     //Os parâmetros têm null por defeito para serem opcionais: os filtros não enviados no URL são ignorados pelo filterWhere.
-
+    // GET api/voos/pesquisar?origem=1&destino=2&dataPartida=2026-12-20
+    // Na app: ecrã de Pesquisa
+    // Os parâmetros têm null por defeito para serem opcionais: os filtros não enviados são ignorados pelo filterWhere.
     public function actionPesquisar($origem = null, $destino = null, $dataPartida = null, $dataChegada = null)
     {
         $modelClass = $this->modelClass;
@@ -58,31 +55,84 @@ class VooController extends ActiveController
                 'aeroporto_destino_id' => $destino,
             ])
             // As colunas são DATETIME, por isso compara-se apenas a parte da data
-            ->andFilterWhere(['DATE(hora_partida)' => $dataPartida])
-            ->andFilterWhere(['DATE(hora_chegada)' => $dataChegada])
-            ->orderBy(['hora_partida' => SORT_ASC])
+            ->andFilterWhere(['DATE(hora_partida_prevista)' => $dataPartida])
+            ->andFilterWhere(['DATE(hora_chegada_prevista)' => $dataChegada])
+
+            // Só voos que se podem comprar: agendados ou atrasados e que ainda não partiram
+            ->andWhere(['estado' => [$modelClass::ESTADO_AGENDADO, $modelClass::ESTADO_ATRASADO]])
+            ->andWhere(['>', 'hora_partida_prevista', date('Y-m-d H:i:s')])
+
+            ->orderBy(['hora_partida_prevista' => SORT_ASC])
             ->all();
 
+        // Devolve só os campos que a app precisa, com os códigos dos aeroportos em vez dos ids
+        $resultado = [];
+        foreach ($voos as $voo) {
+            $resultado[] = [
+                'id' => $voo->id,
+                'numero' => $voo->numero,
+                'origem' => $voo->aeroportoOrigem->codigo_iata,     // ex.: LIS
+                'destino' => $voo->aeroportoDestino->codigo_iata,   // ex.: FCO
+                'hora_partida_prevista' => $voo->hora_partida_prevista,
+                'hora_chegada_prevista' => $voo->hora_chegada_prevista,
+                'preco_base' => $voo->preco_base,
+                'estado' => $voo->estado,
+            ];
+        }
+
         // Uma pesquisa sem resultados não é um erro: devolve 200 com []
-        return $voos;
+        return $resultado;
+    }
 
-        /*
-        Para pesquisar pelo nome ou código do aeroporto em vez do id,
-        junta-se a tabela aeroporto duas vezes, com um alias diferente para cada relação:
 
-        ->joinWith(['aeroportoOrigem ao', 'aeroportoDestino ad'])
+    // GET api/voos/partidas/{aeroporto}
+    // Na app: separador "Partidas" do painel (voos de hoje que SAEM deste aeroporto)
+    public function actionPartidas($aeroporto)
+    {
+        $modelClass = $this->modelClass;
 
-        Funciona como um JOIN em SQL; depois filtra-se pelas colunas do aeroporto:
+        $voos = $modelClass::find()
+            ->where(['aeroporto_origem_id' => $aeroporto])
+            ->andWhere(['DATE(hora_partida_prevista)' => date('Y-m-d')])   // só hoje
+            ->orderBy(['hora_partida_prevista' => SORT_ASC])
+            ->all();
 
-        CÓDIGO
-        ->andFilterWhere(['like', 'ao.codigo', $origem])
-        ->andFilterWhere(['like', 'ad.codigo', $destino])
+        $resultado = [];
+        foreach ($voos as $voo) {
+            $resultado[] = [
+                'hora' => date('H:i', strtotime($voo->hora_partida_prevista)),   // ex.: 09:55
+                'aeroporto' => $voo->aeroportoDestino->nome,                      // para onde vai
+                'numero' => $voo->numero,
+                'porta' => $voo->porta_embarque,
+                'estado' => $voo->estado,
+            ];
+        }
+        return $resultado;
+    }
 
-        NOME
-        ->andFilterWhere(['like', 'ao.nome', $origem])
-        ->andFilterWhere(['like', 'ad.nome', $destino])
 
-        (Com JOIN, as colunas do voo devem ser prefixadas: 'voo.hora_partida')
-        */
+    // GET api/voos/chegadas/{aeroporto}
+    // Na app: separador "Chegadas" do painel (voos de hoje que CHEGAM a este aeroporto)
+    public function actionChegadas($aeroporto)
+    {
+        $modelClass = $this->modelClass;
+
+        $voos = $modelClass::find()
+            ->where(['aeroporto_destino_id' => $aeroporto])
+            ->andWhere(['DATE(hora_chegada_prevista)' => date('Y-m-d')])   // só hoje
+            ->orderBy(['hora_chegada_prevista' => SORT_ASC])
+            ->all();
+
+        $resultado = [];
+        foreach ($voos as $voo) {
+            $resultado[] = [
+                'hora' => date('H:i', strtotime($voo->hora_chegada_prevista)),
+                'aeroporto' => $voo->aeroportoOrigem->nome,                       // de onde vem
+                'numero' => $voo->numero,
+                'porta' => $voo->porta_embarque,
+                'estado' => $voo->estado,
+            ];
+        }
+        return $resultado;
     }
 }
