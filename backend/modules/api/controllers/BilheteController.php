@@ -13,16 +13,16 @@ class BilheteController extends ActiveController
 {
     public $modelClass = 'common\models\Bilhete';
 
-    // user autenticado (começa null mas depois é preenchido na função auth, onde vai guarrdar o user autenticado)
+    // user autenticado (começa null mas depois é preenchido na função auth, onde vai guardar o user autenticado)
     public $user = null;
 
-    // CORRE EM TODOS OS PEDIDOS ANTES DAS AÇOES
+    // CORRE EM TODOS OS PEDIDOS ANTES DAS AÇÕES
     public function behaviors()
     {
         $behaviors = parent::behaviors();
         $behaviors['authenticator'] = [
             'class' => HttpBasicAuth::className(),
-            // Antes de qualquer ação deste controller usa o HttpBasicAuth e chama o metodo auth para verificar o usersame e a pass, e não o token
+            // Antes de qualquer ação deste controller usa o HttpBasicAuth e chama o método auth para verificar o username e a password, e não o token
             'auth' => [$this, 'auth'],
         ];
         return $behaviors;
@@ -30,13 +30,13 @@ class BilheteController extends ActiveController
 
 
 
-    // o nome 'auth' neste metodo tem de ser igual ao nome 'auth' na função behaviors
+    // o nome 'auth' neste método tem de ser igual ao nome 'auth' na função behaviors
     public function auth($username, $password)
     {
         $user = \common\models\User::findByUsername($username);
         if ($user && $user->validatePassword($password))
         {
-            $this->user = $user; // guardar  quem fez o login autenticado
+            $this->user = $user; // guardar quem fez o login autenticado
             return $user;
         }
         throw new \yii\web\ForbiddenHttpException('No authentication'); //403
@@ -44,18 +44,18 @@ class BilheteController extends ActiveController
 
 
     // GET api/bilhetes/meus
-    //  Na app esta action irá preencher os 'Meus Bilhetes
+    // Na app esta action irá preencher os 'Meus Bilhetes'
 
     public function actionMeus()
     {
         // passageiro do user autenticado
-        // SELECT * passageiro WHERE user_id = 7
+        // SELECT * FROM passageiro WHERE user_id = 7
         $passageiro = Passageiro::findOne(['user_id' => $this->user->id]);
 
-        // Cria o bilhete
+        // objeto Bilhete só para fazer o find()
         $bilhetemodel = new $this->modelClass;
 
-        // ai buscar todos os bilhetes deste passageiro
+        // vai buscar todos os bilhetes deste passageiro
         // SELECT * FROM bilhete WHERE passageiro_id = 3
         $todosBilhetesPassageiro = $bilhetemodel::find()->where(['passageiro_id' => $passageiro->id])->all(); //array
         return $todosBilhetesPassageiro;
@@ -85,10 +85,10 @@ class BilheteController extends ActiveController
             throw new \yii\web\ForbiddenHttpException("Este voo não está à venda");
         }
 
-        // 3. tipo de bagagem escolhido;
+        // 3. tipo de bagagem escolhido; só se guarda a de porão (a de mão tem preço 0, como no frontend)
         // SELECT * FROM tipo_bagagem WHERE id = 2
-        // 3. tipo de bagagem escolhido
         $tipo = TipoBagagem::findOne($tipo_id);
+        $temPorao = $tipo && $tipo->preco > 0;
 
         // 4. passageiro do user autenticado (guardado no auth)
         // SELECT * FROM passageiro WHERE user_id = 7
@@ -110,7 +110,7 @@ class BilheteController extends ActiveController
         }
 
         // 6. guardar a bagagem de porão, ligada ao bilhete pelo bilhete_id
-        if ($tipo) {
+        if ($temPorao) {
             $bagagem = new Bagagem();
             $bagagem->bilhete_id = $bilhetemodel->id;
             $bagagem->tipo_bagagem_id = $tipo->id;
@@ -126,7 +126,7 @@ class BilheteController extends ActiveController
         return $bilhetemodel;
     }
 
-    // POST api/bilhetes/{id}/checkin
+    // PUT api/bilhetes/{id}/checkin
     public function actionCheckin($id)
     {
         $bilhetemodel = new $this->modelClass;
@@ -160,7 +160,7 @@ class BilheteController extends ActiveController
     }
 
 
-    // POST api/bilhetes/{id}/cancelar
+    // PUT api/bilhetes/{id}/cancelar
     public function actionCancelar($id)
     {
         $bilhetemodel = new $this->modelClass;
@@ -188,6 +188,8 @@ class BilheteController extends ActiveController
 
 
     // GET api/bilhetes/{id}/bagagens
+    // Relação master/detail: o bilhete (master) e as suas malas (detalhes)
+    // Na app: secção "Bagagem" do Detalhe do bilhete (só para ver)
     public function actionBagagens($id)
     {
         $bilhetemodel = new $this->modelClass;
@@ -200,11 +202,21 @@ class BilheteController extends ActiveController
             throw new \yii\web\ForbiddenHttpException("Este bilhete não é seu");
         }
 
-        return $bilheteEncontrado->bagagems;   // relação getBagagems do modelo Bilhete
+        // detalhes: as malas do bilhete (relação getBagagems), cada uma com o nome do tipo
+        $bagagens = [];
+        foreach ($bilheteEncontrado->bagagems as $bagagem) {
+            $bagagens[] = [
+                'id' => $bagagem->id,
+                'tipo' => $bagagem->tipoBagagem->nome,   // ex.: Porão 23kg (relação getTipoBagagem da Bagagem)
+                'peso' => $bagagem->peso,
+                'preco' => $bagagem->preco,
+            ];
+        }
+        return $bagagens;
     }
 
 
-    // PARA AS LISTAS AUTUMÁTICAS
+    // PARA AS AÇÕES AUTOMÁTICAS
     // das ações automáticas, só fica a "view" (GET api/bilhetes/{id})
     public function actions()
     {

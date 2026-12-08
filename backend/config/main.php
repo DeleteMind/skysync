@@ -61,6 +61,12 @@ return [
                     'pluralize' => true,
                     //tendo o true dá para fazer as chamadas tanto com o plural como o inverso
                 ],
+                // AEROPORTO (público, só a lista para a pesquisa)
+                [
+                    'class' => 'yii\rest\UrlRule',
+                    'controller' => 'api/aeroporto',
+                    'only' => ['index'],
+                ],
                 // User
                 [
                     'class' => 'yii\rest\UrlRule',

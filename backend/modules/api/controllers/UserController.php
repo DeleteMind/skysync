@@ -69,6 +69,16 @@ class UserController extends ActiveController
     {
         $request = \Yii::$app->request;
 
+        // username e email têm de ser únicos (senão a base de dados dá erro 500)
+        if (\common\models\User::find()->where(['username' => $request->getBodyParam('username')])->exists()) {
+            \Yii::$app->response->statusCode = 422;
+            return ['username' => ['Este username já está registado.']];
+        }
+        if (\common\models\User::find()->where(['email' => $request->getBodyParam('email')])->exists()) {
+            \Yii::$app->response->statusCode = 422;
+            return ['email' => ['Este email já está registado.']];
+        }
+
         $transaction = \Yii::$app->db->beginTransaction();
 
         // 1. criar o user
@@ -130,9 +140,29 @@ class UserController extends ActiveController
             $passageiro->nacionalidade = $request->getBodyParam('nacionalidade', $passageiro->nacionalidade);
             $passageiro->contacto = $request->getBodyParam('contacto', $passageiro->contacto);
 
+            // email: só muda se vier no pedido e não for de outro user
+            $email = $request->getBodyParam('email');
+            if ($email && $email != $this->user->email) {
+                $emailOcupado = \common\models\User::find()
+                    ->where(['email' => $email])
+                    ->andWhere(['!=', 'id', $this->user->id])
+                    ->exists();
+
+                if ($emailOcupado) {
+                    \Yii::$app->response->statusCode = 422;
+                    return ['email' => ['Este email já está registado.']];
+                }
+            }
+
+            // 1.º grava o passageiro (se tiver erros, nada fica gravado)
             if (!$passageiro->save()) {
                 \Yii::$app->response->statusCode = 422;
                 return $passageiro->getErrors();
+            }
+            // 2.º só depois grava o email
+            if ($email && $email != $this->user->email) {
+                $this->user->email = $email;
+                $this->user->updateAttributes(['email']);
             }
         }
 
@@ -144,26 +174,22 @@ class UserController extends ActiveController
     }
 
     // DELETE api/users/perfil
-    // Na app: botão "Apagar conta" no ecrã "O meu perfil"
+    // Na app: botão "Apagar conta" no ecrã Perfil
     public function actionApagar()
     {
         // 1. passageiro do user autenticado
         $passageiro = Passageiro::findOne(['user_id' => $this->user->id]);
 
-        // 2. cancelar os bilhetes futuros desse passageiro
+        // 2. cancelar os bilhetes ativos de voos que ainda não partiram
         $cancelados = 0;
         foreach ($passageiro->bilhetes as $bilhete) {
-
-            // só bilhetes ativos (reservados ou pagos)
             $ativo = $bilhete->estado == $bilhete::ESTADO_RESERVADO
                 || $bilhete->estado == $bilhete::ESTADO_PAGO;
-
-            // só voos que ainda não partiram
             $futuro = strtotime($bilhete->voo->hora_partida_prevista) > time();
 
             if ($ativo && $futuro) {
                 $bilhete->estado = $bilhete::ESTADO_CANCELADO;
-                $bilhete->updateAttributes(['estado']);   // grava só o estado
+                $bilhete->updateAttributes(['estado']);
                 $cancelados++;
             }
         }
@@ -177,4 +203,6 @@ class UserController extends ActiveController
             'bilhetes_cancelados' => $cancelados,
         ];
     }
+
+
 }

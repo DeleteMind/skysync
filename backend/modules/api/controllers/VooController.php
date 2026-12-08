@@ -17,10 +17,42 @@ class VooController extends ActiveController
     public function actions()
     {
         $actions = parent::actions();
-        unset($actions['create'], $actions['update'], $actions['delete']);
+        unset($actions['view'],$actions['create'], $actions['update'], $actions['delete']);
         return $actions;
     }
 
+    // GET api/voos/{id}
+    // Master do master/detail (as escalas vêm em GET api/voos/{id}/escalas)
+    // Na app: cartão de cima do ecrã Detalhe do voo
+    public function actionView($id)
+    {
+        $modelClass = $this->modelClass;
+
+        $voo = $modelClass::findOne($id);
+        if ($voo === null) {
+            throw new NotFoundHttpException("O voo com id $id não existe.");
+        }
+
+        return [
+            'id' => $voo->id,
+            'numero' => $voo->numero,                                  // ex.: IB3101
+            'companhia' => $voo->aviao->companhiaAerea->nome,          // ex.: Iberia
+            'aviao' => $voo->aviao->modelo,                            // ex.: Airbus A320
+            'estado' => $voo->estado,
+            'porta' => $voo->porta_embarque,
+            'preco_base' => $voo->preco_base,
+            'origem' => [
+                'nome' => $voo->aeroportoOrigem->nome,                 // ex.: Lisboa
+                'codigo' => $voo->aeroportoOrigem->codigo_iata,        // ex.: LIS
+                'hora_partida' => $voo->hora_partida_prevista,
+            ],
+            'destino' => [
+                'nome' => $voo->aeroportoDestino->nome,
+                'codigo' => $voo->aeroportoDestino->codigo_iata,
+                'hora_chegada' => $voo->hora_chegada_prevista,
+            ],
+        ];
+    }
 
     // GET api/voos/{id}/escalas
     // Na app: escalas no detalhe do voo (relação master/detail)
@@ -28,7 +60,7 @@ class VooController extends ActiveController
     {
         $modelClass = $this->modelClass;
 
-        // Procura o voo pela chave primária; devolve null se não existir
+        // master: o voo, procurado pela chave primária (null se não existir)
         $voo = $modelClass::findOne($id);
 
         // Se o voo não existir, o Yii responde 404
@@ -36,10 +68,21 @@ class VooController extends ActiveController
             throw new NotFoundHttpException("O voo com id $id não existe.");
         }
 
-        // Devolve as escalas através da relação getEscalas() do modelo Voo
-        return $voo->escalas;
-    }
+        // detalhes: as escalas do voo, já por ordem (relação getEscalas do Voo)
+        $escalas = [];
+        foreach ($voo->escalas as $escala) {
+            $escalas[] = [
+                'ordem' => $escala->ordem,
+                'aeroporto' => $escala->aeroporto->nome,         // ex.: Madrid
+                'codigo' => $escala->aeroporto->codigo_iata,     // ex.: MAD
+                'hora_chegada' => $escala->hora_chegada,
+                'hora_partida' => $escala->hora_partida,
+            ];
+        }
 
+        // devolve as escalas (detalhes), cada uma com o nome e o código do aeroporto
+        return $escalas;
+    }
 
     // GET api/voos/pesquisar?origem=1&destino=2&dataPartida=2026-12-20
     // Na app: ecrã de Pesquisa
@@ -68,11 +111,18 @@ class VooController extends ActiveController
         // Devolve só os campos que a app precisa, com os códigos dos aeroportos em vez dos ids
         $resultado = [];
         foreach ($voos as $voo) {
+            // códigos dos aeroportos das escalas, por ordem (ex.: ["MAD"]); [] = voo direto
+            $escalas = [];
+            foreach ($voo->escalas as $escala) {
+                $escalas[] = $escala->aeroporto->codigo_iata;
+            }
+
             $resultado[] = [
                 'id' => $voo->id,
                 'numero' => $voo->numero,
                 'origem' => $voo->aeroportoOrigem->codigo_iata,     // ex.: LIS
                 'destino' => $voo->aeroportoDestino->codigo_iata,   // ex.: FCO
+                'escalas' => $escalas,                              // ex.: ["MAD"] ou []
                 'hora_partida_prevista' => $voo->hora_partida_prevista,
                 'hora_chegada_prevista' => $voo->hora_chegada_prevista,
                 'preco_base' => $voo->preco_base,
