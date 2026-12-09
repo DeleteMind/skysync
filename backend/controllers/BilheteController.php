@@ -29,7 +29,10 @@ class BilheteController extends Controller
             ],
             'verbs' => [
                 'class' => \yii\filters\VerbFilter::class,
-                'actions' => ['delete' => ['POST']],
+                'actions' => [
+                    'delete' => ['POST'],
+                    'toggle-checkin' => ['POST'],
+                ],
             ],
         ];
     }
@@ -170,5 +173,30 @@ class BilheteController extends Controller
         }
 
         throw new NotFoundHttpException('The requested page does not exist.');
+    }
+
+
+    public function actionToggleCheckin($id)
+    {
+        if (!Yii::$app->user->can('editarBilhetes')) {
+            throw new ForbiddenHttpException("Não tem acesso");
+        }
+
+        $model = $this->findModel($id);
+
+        if ($model->check_in == Bilhete::CHECKIN_FEITO) {
+            // Estava feito → passa a não feito e limpa a data
+            $model->check_in = Bilhete::CHECKIN_NAO;
+            $model->data_check_in = null;
+        } else {
+            // Não estava feito → passa a feito e grava a data de agora
+            $model->check_in = Bilhete::CHECKIN_FEITO;
+            $model->data_check_in = date('Y-m-d H:i:s');
+        }
+
+        $model->save();
+
+        // Volta para a página de onde veio (mantém os filtros e a página da tabela)
+        return $this->redirect(Yii::$app->request->referrer ?: ['index']);
     }
 }

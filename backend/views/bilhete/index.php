@@ -13,6 +13,7 @@ use yii\grid\GridView;
 $this->title = 'Bilhetes';
 $this->params['breadcrumbs'][] = $this->title;
 ?>
+
 <div class="bilhete-index">
 
 
@@ -23,10 +24,8 @@ $this->params['breadcrumbs'][] = $this->title;
         'filterModel' => $searchModel,
             'pager' => ['class' => \yii\bootstrap4\LinkPager::class],
         'columns' => [
-            //['class' => 'yii\grid\SerialColumn'],
 
-            //'id',
-            'numero',
+            'numero:text:Número',
             [
                     'attribute' => 'passageiro_nome',  // variavel definida no BilheteSearch
                     'label' => 'Passageiro',
@@ -39,27 +38,46 @@ $this->params['breadcrumbs'][] = $this->title;
                     'value' => 'voo.numero',
 
             ],
-            'preco_total',
-            //'check_in',
-            //'estado',
-            //'data_compra',
-            //'data_check_in',
-                [
-                        'attribute' => 'check_in', // Diz ao Yii que é sobre a coluna status do model que queremos mexer
-                        'format' => 'raw',  // sem isto mostra o código cru, com isto o browser desenha o badge
-                        'value' => function ($model) {
-                            return $model->check_in == Bilhete::CHECKIN_FEITO
-                                // fazer para ativo e inativo, isto é o que faz a badge verde e amarela
-                                    ? Html::tag('span', 'Ativo', ['class' => 'badge badge-success'])
-                                    : Html::tag('span', 'Inativo', ['class' => 'badge badge-warning']);
-                        },
-                        'filterInputOptions' => ['class' => 'form-control', 'prompt' => 'Todos'], // primeira opção da lista: mostra todos
+            [
+                    'attribute' => 'preco_total',
+                    'label' => 'Preço',
+                    'filter' => false, // o false tira as caixas de cima
+                    'value' => function ($model) {
+                        return $model->preco_total . " €";
+                    }
+            ],
+            [
+                    'attribute' => 'check_in',
+                    'label' => 'Check In',
+                    'format' => 'raw',                                 // deixa o HTML do switch ser desenhado
+                    'filterOptions'  => ['class' => 'text-center'],    // centra o filtro
+                    'contentOptions' => ['class' => 'text-center'],    // centra o switch em cada linha
+                    'value' => function ($model) {
+                        $feito = $model->check_in == Bilhete::CHECKIN_FEITO;
+                        $idCampo = 'checkin-' . $model->id;
 
-                        'filter' => [ // o Yii transforma a caixa de cima numa lista para escolher entre os três estados
-                                Bilhete::CHECKIN_FEITO   => 'Ativo',
-                                Bilhete::CHECKIN_NAO => 'Inativo',
-                        ],
-                ],
+                        // O switch do Bootstrap: uma checkbox + um label
+                        $switch = '<div class="custom-control custom-switch" style="pointer-events: none">'
+                                . Html::checkbox('checkin', $feito, ['class' => 'custom-control-input', 'id' => $idCampo])
+                                . Html::label('', $idCampo, ['class' => 'custom-control-label'])
+                                . '</div>';
+
+                        // O link à volta é que envia o pedido para o actionToggleCheckin
+                        return Html::a($switch, ['toggle-checkin', 'id' => $model->id], [
+                                'class' => 'd-inline-block',
+                                'title' => $feito ? 'Check-in feito' : 'Sem check-in',
+                                'data' => [
+                                        'method' => 'post',
+                                        'confirm' => 'Alterar o check-in deste bilhete?',
+                                ],
+                        ]);
+                    },
+                    'filterInputOptions' => ['class' => 'form-control', 'prompt' => 'Todos'],
+                    'filter' => [
+                            Bilhete::CHECKIN_FEITO => 'Feito',
+                            Bilhete::CHECKIN_NAO   => 'Sem check-in',
+                    ],
+            ],
             [
                 'class' => ActionColumn::className(),
                 //'template' => '{view} {update}',
