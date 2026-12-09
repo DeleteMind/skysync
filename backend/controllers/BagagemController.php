@@ -4,7 +4,10 @@ namespace backend\controllers;
 
 use common\models\Bagagem;
 use backend\models\BagagemSearch;
+use common\models\Bilhete;
+use common\models\TipoBagagem;
 use Yii;
+use yii\helpers\ArrayHelper;
 use yii\web\Controller;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
@@ -79,14 +82,27 @@ class BagagemController extends Controller
 
     public function actionCreate()
     {
-        if(!Yii::$app->user->can('adicionarBagagem')){
+        if(!Yii::$app->user->can('adicionarBagagem'))
+        {
             throw new ForbiddenHttpException("Não tem acesso.");
         }
 
         $model = new Bagagem();
 
-        if ($this->request->isPost) {
-            if ($model->load($this->request->post()) && $model->save()) {
+        $bilhetes =  ArrayHelper::map(Bilhete::find()->all(), 'id', 'numero');
+        $tipos = ArrayHelper::map(TipoBagagem::find()->all(), 'id', 'nome');
+
+
+        if ($model->load($this->request->post())) {
+            // O load() já preencheu tipo_bagagem_id a partir de Bagagem[tipo_bagagem_id]
+            $tipoBagagem = TipoBagagem::findOne($model->tipo_bagagem_id);
+
+            if ($tipoBagagem !== null) {
+                $model->peso = $tipoBagagem->peso_maximo; // ou ->peso, conforme o nome real da coluna
+                $model->preco = $tipoBagagem->preco;
+            }
+
+            if ($model->save()) {
                 return $this->redirect(['view', 'id' => $model->id]);
             }
         } else {
@@ -95,7 +111,10 @@ class BagagemController extends Controller
 
         return $this->render('create', [
             'model' => $model,
+            'bilhetes' => $bilhetes,
+            'tipos' => $tipos,
         ]);
+
     }
 
     /**
@@ -112,13 +131,31 @@ class BagagemController extends Controller
         }
 
         $model = $this->findModel($id);
+        $tipos = ArrayHelper::map(TipoBagagem::find()->all(), 'id', 'nome');
 
-        if ($this->request->isPost && $model->load($this->request->post()) && $model->save()) {
-            return $this->redirect(['view', 'id' => $model->id]);
+        if ($this->request->post())
+        {
+            $tipoBagagem = TipoBagagem::findOne($model->tipo_bagagem_id);
+            if ($tipoBagagem != null)
+            {
+                $model->preco = $tipoBagagem->preco;
+                $model->peso = $tipoBagagem->peso_maximo;
+            }
+
+            if($model->save())
+            {
+                return $this->redirect(['view','id' => $model->id]);
+            }
+        }
+        else
+        {
+            $model->loadDefaultValues();
         }
 
         return $this->render('update', [
             'model' => $model,
+            'tipos' => $tipos,
+
         ]);
     }
 

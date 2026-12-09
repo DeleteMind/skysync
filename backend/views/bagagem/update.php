@@ -14,6 +14,7 @@ $this->params['breadcrumbs'][] = 'Editar';
 
     <?= $this->render('_form', [
         'model' => $model,
+        'tipos' => $tipos,
     ]) ?>
 
 </div>
