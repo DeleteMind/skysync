@@ -11,9 +11,11 @@ $this->params['breadcrumbs'][] = $this->title;
 ?>
 <div class="bagagem-create">
 
-
     <?= $this->render('_form', [
-        'model' => $model,
+            'model' => $model,
+            'tipos' => $tipos,
+            'bilhetes' => $bilhetes,
+
     ]) ?>
 
 </div>

@@ -171,12 +171,6 @@ class BilheteController extends Controller
             throw new NotFoundHttpException('O voo pedido não existe.');
         }
 
-        // Não deixa comprar voos cancelados, que já partiram ou cheios
-        if (!$voo->VooParaVenda()) {
-            Yii::$app->session->setFlash('error', 'Este voo já não está à venda.');
-            return $this->redirect(['voo/view', 'id' => $voo->id]);
-        }
-
         // Cria um novo bilhete
         $model = new Bilhete();
 
