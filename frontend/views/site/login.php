@@ -35,10 +35,6 @@ $this->title = 'Entrar';
 
 <?php ActiveForm::end(); ?>
 
-<p class="small" style="text-align: right; margin-top: 12px">
-    <?= Html::a('Esqueceu-se da palavra-passe?', ['site/request-password-reset'], ['style' => 'color: var(--accent); font-weight: 600']) ?>
-</p>
-
 <div class="social-sep">ou</div>
 <a href="<?= Url::to(['/pagina/checkin']) ?>" class="btn btn-ghost btn-lg btn-block">
     <i data-lucide="qr-code"></i>

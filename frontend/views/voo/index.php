@@ -56,11 +56,12 @@ $this->title = 'Voos';
                 ['prompt' => 'Todos']
             )->label('Estado') ?>
 
-            <?= $form->field($searchModel, 'numero')
-                ->textInput(['class' => 'input', 'placeholder' => 'Ex.: TP1940'])->label('Nº do voo') ?>
+            <?= $form->field($searchModel, 'preco_base')
+                    // input('number'): só aceita números e o browser trata da vírgula/ponto
+                    ->input('number', ['class' => 'input', 'placeholder' => 'Ex.: 20.99', 'min' => 0, 'step' => '0.01']) // step permite centimos
+                    ->label('Preço máximo (€)') ?>
 
             <?= Html::submitButton('<i data-lucide="search"></i> Pesquisar', ['class' => 'btn btn-accent btn-block', 'style' => 'margin-top: 20px']) ?>
-
             <?php ActiveForm::end(); ?>
         </aside>
 
