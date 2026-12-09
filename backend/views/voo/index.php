@@ -31,41 +31,41 @@ $this->params['breadcrumbs'][] = $this->title;
         'columns' => [
             //['class' => 'yii\grid\SerialColumn'],
 
-            //'id',
-                'numero',
-                [
-                        'attribute' => 'aviao_id',
-                        'label' => 'Avião',
-                        'value' => 'aviao.modelo',
-                        'filter' => $avioes,
-                        'filterInputOptions' => ['class' => 'form-control', 'prompt' => 'Todos'],
-                ],
-                [
-                        'attribute' => 'aeroporto_origem_id',
-                        'label' => 'Origem',
-                        'value' => 'aeroportoOrigem.nome',
-                        'filter' => $aeroportos,
-                        'filterInputOptions' => ['class' => 'form-control', 'prompt' => 'Todas'],
-                ],
-                [
-                        'attribute' => 'aeroporto_destino_id',
-                        'label' => 'Destino',
-                        'value' => 'aeroportoDestino.nome',
-                        'filter' => $aeroportos,
-                        'filterInputOptions' => ['class' => 'form-control', 'prompt' => 'Todos'],
-                ],
-            //'hora_partida',
-            //'hora_chegada',
-            //'hora_partida_prevista',
-            //'hora_chegada_prevista',
-            //'preco_base',
-            //'estado',
-            //'porta_embarque',
+        //'id',
+            'numero',
             [
-                'class' => ActionColumn::className(),
-                'urlCreator' => function ($action, Voo $model, $key, $index, $column) {
-                    return Url::toRoute([$action, 'id' => $model->id]);
-                 }
+                    'attribute' => 'aviao_id',
+                    'label' => 'Avião',
+                    'value' => 'aviao.modelo',
+                    'filter' => $avioes,
+                    'filterInputOptions' => ['class' => 'form-control', 'prompt' => 'Todos'],
+            ],
+            [
+                    'attribute' => 'aeroporto_origem_id',
+                    'label' => 'Origem',
+                    'value' => 'aeroportoOrigem.nome',
+                    'filter' => $aeroportos,
+                    'filterInputOptions' => ['class' => 'form-control', 'prompt' => 'Todas'],
+            ],
+            [
+                    'attribute' => 'aeroporto_destino_id',
+                    'label' => 'Destino',
+                    'value' => 'aeroportoDestino.nome',
+                    'filter' => $aeroportos,
+                    'filterInputOptions' => ['class' => 'form-control', 'prompt' => 'Todos'],
+            ],
+            [
+                    'class' => ActionColumn::class,
+                    'template' => '{view} {update} {delete} {escalas}',
+                    'buttons' => [
+                            'escalas' => function ($url, $model) {
+                                return Html::a(
+                                        '<i class="fas fa-route"></i>',                       // o ícone
+                                        ['escala/create', 'voo_id' => $model->id, '#' => 'escalas'],       // a view do voo, na zona das escalas
+                                        ['title' => 'Criar Escalas', 'aria-label' => 'Escalas']     // texto ao passar o rato
+                                );
+                            },
+                    ],
             ],
         ],
     ]); ?>
