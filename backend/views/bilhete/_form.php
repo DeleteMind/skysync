@@ -17,7 +17,7 @@ use yii\widgets\ActiveForm;
             'header' => '<strong><i class="fas fa-exclamation-triangle"></i> Corrija os seguintes erros:</strong>',
             'class' => 'alert alert-danger',
     ]) ?>
-    
+
 
     <p><strong>Data da compra:</strong> <?= Html::encode($model->data_compra) ?></p>
 
@@ -35,7 +35,7 @@ use yii\widgets\ActiveForm;
 
 
     <?php if ($model->data_check_in != null): ?>
-    <p><strong>Data Check IN:</strong> <?= Html::encode($model->data_check_in) ?></p>
+    <p><strong>Data Check-IN:</strong> <?= Html::encode($model->data_check_in) ?></p>
     <?php endif; ?>
 
     <p><strong>Preço:</strong> <?= Html::encode($model->preco_total) ?></p>
