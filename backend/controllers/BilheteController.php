@@ -113,12 +113,28 @@ class BilheteController extends Controller
 
         $model = $this->findModel($id);
 
-        if ($this->request->isPost && $model->load($this->request->post()) && $model->save()) {
-            return $this->redirect(['view', 'id' => $model->id]);
+
+
+        if ($this->request->isPost && $model->load($this->request->post())) {
+
+            if ($model->check_in == 1) {
+                // Fez check-in: grava a data de agora, se ainda não tiver
+                if (!$model->data_check_in) {
+                    $model->data_check_in = date('Y-m-d H:i:s');
+                }
+            } else {
+                // Não fez check-in: limpa a data
+                $model->data_check_in = null;
+            }
+
+            if ($model->save()) {
+                return $this->redirect(['update', 'id' => $model->id]);
+            }
         }
 
         return $this->render('update', [
             'model' => $model,
+
         ]);
     }
 

@@ -18,22 +18,28 @@ use yii\widgets\ActiveForm;
             'class' => 'alert alert-danger',
     ]) ?>
 
-    <?= $form->field($model, 'numero')->textInput(['maxlength' => true]) ?>
+    <p><strong>Bilhete:</strong> <?= Html::encode($model->numero) ?></p>
 
-    <?= $form->field($model, 'passageiro_id')->textInput() ?>
+    <p><strong>Data da compra:</strong> <?= Html::encode($model->data_compra) ?></p>
 
-    <?= $form->field($model, 'voo_id')->textInput() ?>
+    <p><strong>Passageiro:</strong> <?= Html::encode($model->passageiro->nome) ?></p>
 
-    <?= $form->field($model, 'preco_total')->textInput(['maxlength' => true]) ?>
+    <p><strong>Voo:</strong> <?= Html::encode($model->voo->numero) ?></p>
 
-    <?= $form->field($model, 'check_in')->textInput() ?>
+    <?php if ($model->check_in == 1): ?>
+        <p><strong>Check-In:</strong> Feito</p>
+    <?php else: ?>
+        <?= $form->field($model, 'check_in')->dropDownList(['0' => 'Não Feito', '1' => 'Feito']) ?>
+    <?php endif; ?>
 
-    <?= $form->field($model, 'estado')->dropDownList(['reservado' => 'Reservado', 'pago' => 'Pago', 'cancelado' => 'Cancelado', 'utilizado' => 'Utilizado',]) ?>
+        <?= $form->field($model, 'estado')->dropDownList(['reservado' => 'Reservado', 'pago' => 'Pago', 'cancelado' => 'Cancelado', 'utilizado' => 'Utilizado',]) ?>
 
-    <?= $form->field($model, 'data_compra')->textInput() ?>
 
-    <?= $form->field($model, 'data_check_in')->textInput() ?>
+    <?php if ($model->data_check_in != null): ?>
+    <p><strong>Data Check IN:</strong> <?= Html::encode($model->data_check_in) ?></p>
+    <?php endif; ?>
 
+    <p><strong>Preço:</strong> <?= Html::encode($model->preco_total) ?></p>
     <div class="form-group">
         <?= Html::submitButton('Save', ['class' => 'btn btn-success']) ?>
     </div>
