@@ -48,6 +48,9 @@ class VooSearch extends Voo
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
+            'sort' => [
+                'defaultOrder' => ['hora_partida_prevista' => SORT_ASC],
+            ],
         ]);
 
         $this->load($params, $formName);
