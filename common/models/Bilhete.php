@@ -27,6 +27,9 @@ class Bilhete extends \yii\db\ActiveRecord
     /**
      * ENUM field values
      */
+    public const CHECKIN_FEITO = 1;
+    public const CHECKIN_NAO = 0;
+
     const ESTADO_RESERVADO = 'reservado';
     const ESTADO_PAGO = 'pago';
     const ESTADO_CANCELADO = 'cancelado';

@@ -44,6 +44,22 @@ $this->params['breadcrumbs'][] = $this->title;
             //'estado',
             //'data_compra',
             //'data_check_in',
+                [
+                        'attribute' => 'check_in', // Diz ao Yii que é sobre a coluna status do model que queremos mexer
+                        'format' => 'raw',  // sem isto mostra o código cru, com isto o browser desenha o badge
+                        'value' => function ($model) {
+                            return $model->check_in == Bilhete::CHECKIN_FEITO
+                                // fazer para ativo e inativo, isto é o que faz a badge verde e amarela
+                                    ? Html::tag('span', 'Ativo', ['class' => 'badge badge-success'])
+                                    : Html::tag('span', 'Inativo', ['class' => 'badge badge-warning']);
+                        },
+                        'filterInputOptions' => ['class' => 'form-control', 'prompt' => 'Todos'], // primeira opção da lista: mostra todos
+
+                        'filter' => [ // o Yii transforma a caixa de cima numa lista para escolher entre os três estados
+                                Bilhete::CHECKIN_FEITO   => 'Ativo',
+                                Bilhete::CHECKIN_NAO => 'Inativo',
+                        ],
+                ],
             [
                 'class' => ActionColumn::className(),
                 //'template' => '{view} {update}',
@@ -51,6 +67,7 @@ $this->params['breadcrumbs'][] = $this->title;
                     return Url::toRoute([$action, 'id' => $model->id]);
                  }
             ],
+
         ],
     ]); ?>
 
