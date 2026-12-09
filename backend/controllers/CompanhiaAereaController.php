@@ -41,8 +41,8 @@ class CompanhiaAereaController extends Controller
      */
     public function actionIndex()
     {
-        if(!Yii::$app->user->can('verCompanhias')){
-            throw new ForbiddenHttpException("Não tem acesso");
+        if (!Yii::$app->user->can('verCompanhias')) {
+            throw new ForbiddenHttpException('Não tem acesso');
         }
 
         $searchModel = new CompanhiaAereaSearch();
@@ -62,8 +62,8 @@ class CompanhiaAereaController extends Controller
      */
     public function actionView($id)
     {
-        if(!Yii::$app->user->can('verCompanhias')){
-            throw new ForbiddenHttpException("Não tem acesso");
+        if (!Yii::$app->user->can('verCompanhias')) {
+            throw new ForbiddenHttpException('Não tem acesso');
         }
 
         return $this->render('view', [
@@ -78,8 +78,8 @@ class CompanhiaAereaController extends Controller
      */
     public function actionCreate()
     {
-        if(!Yii::$app->user->can('adicionarCompanhias')){
-            throw new ForbiddenHttpException("Não tem acesso");
+        if (!Yii::$app->user->can('adicionarCompanhias')) {
+            throw new ForbiddenHttpException('Não tem acesso');
         }
 
         $model = new CompanhiaAerea();
@@ -106,8 +106,8 @@ class CompanhiaAereaController extends Controller
      */
     public function actionUpdate($id)
     {
-        if(!Yii::$app->user->can('editarCompanhias')){
-            throw new ForbiddenHttpException("Não tem acesso");
+        if (!Yii::$app->user->can('editarCompanhias')) {
+            throw new ForbiddenHttpException('Não tem acesso');
         }
 
         $model = $this->findModel($id);
@@ -127,14 +127,23 @@ class CompanhiaAereaController extends Controller
      * @param int $id ID
      * @return \yii\web\Response
      * @throws NotFoundHttpException if the model cannot be found
+     * @throws ForbiddenHttpException
      */
     public function actionDelete($id)
     {
-        if(!Yii::$app->user->can('apagarCompanhias')){
-            throw new ForbiddenHttpException("Não tem acesso");
+        if (!Yii::$app->user->can('apagarCompanhias')) {
+            throw new ForbiddenHttpException('Não tem acesso');
         }
 
-        $this->findModel($id)->delete();
+        $model = $this->findModel($id);
+
+        // Se a companhia tiver aviões, não apaga e mostra uma mensagem
+        if ($model->getAviaos()->exists()) {
+            Yii::$app->session->setFlash('error', 'ERRO: Não é possível apagar uma companhia que já contém aviões associados.');
+            return $this->redirect(['index']);
+        }
+
+        $model->delete();
 
         return $this->redirect(['index']);
     }

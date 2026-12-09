@@ -21,6 +21,10 @@ $this->params['breadcrumbs'][] = $this->title;
         <?= Html::a('Criar Companhia Aérea', ['create'], ['class' => 'btn btn-success']) ?>
     </p>
 
+    <?php if (Yii::$app->session->hasFlash('error')): ?>
+        <div class="alert alert-danger"><?= Yii::$app->session->getFlash('error') ?></div>
+    <?php endif; ?>
+
     <?php // echo $this->render('_search', ['model' => $searchModel]); ?>
 
     <?= GridView::widget([
@@ -31,7 +35,11 @@ $this->params['breadcrumbs'][] = $this->title;
 
             //'id',
             'nome',
-            'codigo',
+            [
+                'attribute' => 'codigo',
+                'label' => 'Código',
+
+            ],
             [
                 'class' => ActionColumn::className(),
                 'urlCreator' => function ($action, CompanhiaAerea $model, $key, $index, $column) {

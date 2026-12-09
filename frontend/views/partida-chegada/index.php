@@ -57,18 +57,6 @@ $cabecalho = fn($local) => '<div class="board-row board-head"><div>Hora</div><di
         </button>
     </div>
 
-    <!-- Pesquisa pelo nº do voo (campo do PartidaChegadaSearch) -->
-    <?php $form = ActiveForm::begin(['action' => ['index'], 'method' => 'get', 'options' => ['class' => 'board-tools']]); ?>
-        <div class="input-icon">
-            <i data-lucide="search"></i>
-            <?= Html::activeTextInput($searchModel, 'numero', ['class' => 'input', 'placeholder' => 'Nº do voo']) ?>
-        </div>
-        <div class="row" style="gap: 8px">
-            <?= Html::submitButton('Procurar', ['class' => 'btn btn-ghost btn-sm']) ?>
-            <?= Html::a('Limpar', ['index'], ['class' => 'btn btn-text btn-sm']) ?>
-        </div>
-    <?php ActiveForm::end(); ?>
-
     <!-- PARTIDAS -->
     <div class="tab-panel active" id="dep">
         <?= ListView::widget($painel + [
