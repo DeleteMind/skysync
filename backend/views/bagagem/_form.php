@@ -22,23 +22,16 @@ use yii\widgets\ActiveForm;
             'class' => 'alert alert-danger',
     ]) ?>
 
-
     <!-- isNewRecord verifica se o objeto ja existe na BD, true para o create, false para o update -->
     <?php if($model->isNewRecord): ?>
-        <?= $form->field($model, 'bilhete_id')->dropDownList(
-            ArrayHelper::map(Bilhete::find()->all(), 'id', 'numero'),
-            ['prompt' => 'Escolha o bilhete']
-        )->label('Bilhete') ?>
+        <?= $form->field($model, 'bilhete_id')->dropDownList($bilhetes, ['prompt' => 'Escolha o bilhete'])
+                ->label('Bilhete') ?>
     <?php endif; ?>
 
 
-    <?= $form->field($model, 'tipo_bagagem_id')->dropDownList(
-            ArrayHelper::map(TipoBagagem::find()->all(), 'id', 'nome') // transforma a lista que foi buscar num array com id => nome
-    )->label('Tipo de bagagem') ?>
+    <?= $form->field($model, 'tipo_bagagem_id')->dropDownList($tipos) // transforma a lista que foi buscar num array com id => nome
+    ->label('Tipo de bagagem') ?>
 
-    <?= $form->field($model, 'peso')->textInput(['maxlength' => true]) ?>
-
-    <?= $form->field($model, 'preco')->textInput(['maxlength' => true])->label('Preço') ?>
 
     <div class="form-group">
         <?= Html::submitButton('Save', ['class' => 'btn btn-success']) ?>

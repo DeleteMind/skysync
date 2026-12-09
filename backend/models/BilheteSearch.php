@@ -23,7 +23,7 @@ class BilheteSearch extends Bilhete
             [['id', 'passageiro_id', 'voo_id', 'check_in'], 'integer'],
             [['numero', 'estado', 'data_compra', 'data_check_in'], 'safe'],
             [['preco_total'], 'number'],
-            [['passageiro_nome', 'voo_numero'], 'safe'] //aqui definimos as regras. Deixar o load() preencher a caixa com o que se escreve
+            [['passageiro_nome', 'voo_numero', 'check_in'], 'safe'] //aqui definimos as regras. Deixar o load() preencher a caixa com o que se escreve
         ];
     }
 
@@ -65,6 +65,11 @@ class BilheteSearch extends Bilhete
             'asc'  => ['voo.numero' => SORT_ASC],
             'desc' => ['voo.numero' => SORT_DESC],
         ];
+
+        $dataProvider->sort->attributes['check_in'] = [ // 'check_in' é o que aparece no index nos attribute:
+                'asc' => ['bilhete.check_in' => SORT_ASC], // 'bilhete.check_in' é tabela mais a coluna
+                'desc' => ['bilhete.check_in' => SORT_DESC],
+            ];
 
         $this->load($params, $formName);
 
