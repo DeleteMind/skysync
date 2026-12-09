@@ -68,12 +68,14 @@ class VooSearch extends Voo
             'hora_chegada' => $this->hora_chegada,
             'hora_partida_prevista' => $this->hora_partida_prevista,
             'hora_chegada_prevista' => $this->hora_chegada_prevista,
-            'preco_base' => $this->preco_base,
         ]);
 
         $query->andFilterWhere(['like', 'numero', $this->numero])
             ->andFilterWhere(['like', 'estado', $this->estado])
             ->andFilterWhere(['like', 'porta_embarque', $this->porta_embarque]);
+
+        // preço máximo, os voos até ao valor implementado
+        $query->andFilterWhere(['<=', 'preco_base', $this->preco_base]);
 
         return $dataProvider;
     }
