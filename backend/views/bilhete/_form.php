@@ -17,8 +17,7 @@ use yii\widgets\ActiveForm;
             'header' => '<strong><i class="fas fa-exclamation-triangle"></i> Corrija os seguintes erros:</strong>',
             'class' => 'alert alert-danger',
     ]) ?>
-
-    <p><strong>Bilhete:</strong> <?= Html::encode($model->numero) ?></p>
+    
 
     <p><strong>Data da compra:</strong> <?= Html::encode($model->data_compra) ?></p>
 
