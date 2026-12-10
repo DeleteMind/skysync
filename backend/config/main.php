@@ -79,6 +79,7 @@ return [
                         'GET perfil' => 'perfil',
                         'PUT perfil' => 'perfil',
                         'DELETE perfil' => 'apagar',
+                        'POST logout' => 'logout',
                     ],
                 ],
 

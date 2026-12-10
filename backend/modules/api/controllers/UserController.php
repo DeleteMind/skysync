@@ -163,4 +163,13 @@ class UserController extends Controller
 
         return ['mensagem' => 'Conta apagada', 'bilhetes_cancelados' => $cancelados];
     }
+
+
+
+    public function actionLogout(){
+        
+        $this->user->generateAuthKey();
+        $this->user->save();
+        return ['mensagem' => 'Sessão terminada'];
+    }
 }
