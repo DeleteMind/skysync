@@ -3,14 +3,12 @@
 namespace backend\modules\api\controllers;
 
 use yii\filters\auth\HttpBasicAuth;
-use yii\rest\ActiveController;
+use yii\rest\Controller;
 use common\models\User;
 use common\models\Passageiro;
 
-class UserController extends ActiveController
+class UserController extends Controller
 {
-    public $modelClass = 'common\models\User';
-
     // user autenticado (guardado na função auth)
     public $user = null;
 
@@ -33,14 +31,6 @@ class UserController extends ActiveController
             return $user;
         }
         throw new \yii\web\ForbiddenHttpException('No authentication'); //403
-    }
-
-    // desliga todas as ações automáticas
-    public function actions()
-    {
-        $actions = parent::actions();
-        unset($actions['index'], $actions['view'], $actions['create'], $actions['update'], $actions['delete']);
-        return $actions;
     }
 
 
@@ -72,12 +62,12 @@ class UserController extends ActiveController
         }
 
         // 1. criar o user
-        $usermodel = new $this->modelClass;
+        $usermodel = new User();
         $usermodel->username = $request->post('username');
         $usermodel->email = $request->post('email');
         $usermodel->setPassword($request->post('password', ''));
         $usermodel->generateAuthKey();
-        $usermodel->status = $usermodel::STATUS_ACTIVE;
+        $usermodel->status = User::STATUS_ACTIVE;
         $usermodel->save();
 
         // 2. criar o passageiro ligado ao user
@@ -168,7 +158,7 @@ class UserController extends ActiveController
         }
 
         // soft delete: a conta fica com status apagado
-        $this->user->status = $this->user::STATUS_DELETED;
+        $this->user->status = User::STATUS_DELETED;
         $this->user->save();
 
         return ['mensagem' => 'Conta apagada', 'bilhetes_cancelados' => $cancelados];
