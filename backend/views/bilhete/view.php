@@ -1,5 +1,6 @@
 <?php
 
+use common\models\Bilhete;
 use yii\helpers\Html;
 use yii\widgets\DetailView;
 
@@ -27,7 +28,13 @@ $this->params['breadcrumbs'][] = $this->title;
                 'passageiro.nome:text:Passageiro',
                 'voo.numero:text:Voo',
             'preco_total',
-            'check_in',
+                [
+                    'attribute' => 'check_in',
+                    'label' => 'Check-In',
+                    'value' => function ($model) {
+                        return $model->check_in == Bilhete::CHECKIN_FEITO ? 'Feito' : 'Não Feito';
+                    }
+                ],
             'estado',
             'data_compra',
             'data_check_in',
