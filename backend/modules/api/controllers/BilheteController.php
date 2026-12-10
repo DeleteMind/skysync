@@ -88,6 +88,7 @@ class BilheteController extends ActiveController
     // JSON: { "voo_id": 3, "tipo_bagagem_id": 2 }
     public function actionComprar()
     {
+        // vai buscar o 'voo_id' do pedido da app
         $voo = Voo::findOne(\Yii::$app->request->post('voo_id'));
 
         if (!$voo) {
@@ -97,21 +98,30 @@ class BilheteController extends ActiveController
             throw new \yii\web\ForbiddenHttpException("Este voo não está à venda");
         }
 
+        // vai buscar o 'tipo_bagagem_id' do pedido da app
         $tipo = TipoBagagem::findOne(\Yii::$app->request->post('tipo_bagagem_id'));
+
+        // passageiro do user autenticado (guardado no $this->user pela função auth)
         $passageiro = Passageiro::findOne(['user_id' => $this->user->id]);
 
-        // criar o bilhete
+        // preço da mala de porão (fica 0 se for só a de mão)
+        $precoMala = 0;
+        if ($tipo && $tipo->preco > 0) {
+            $precoMala = $tipo->preco;
+        }
+
+        // criar o bilhete, já com o preço final (voo + mala)
         $bilhetemodel = new $this->modelClass;
         $bilhetemodel->numero = 'SKY-' . strtoupper(bin2hex(random_bytes(3)));
         $bilhetemodel->passageiro_id = $passageiro->id;
         $bilhetemodel->voo_id = $voo->id;
-        $bilhetemodel->preco_total = $voo->preco_base;
+        $bilhetemodel->preco_total = $voo->preco_base + $precoMala;
         $bilhetemodel->estado = $bilhetemodel::ESTADO_PAGO;
         $bilhetemodel->data_compra = date('Y-m-d H:i:s');
         $bilhetemodel->save();
 
-        // só a mala de porão (a de mão tem preço 0, como no frontend)
-        if ($tipo && $tipo->preco > 0) {
+        // criar a bagagem, só se escolheu mala de porão
+        if ($precoMala > 0) {
             $bagagem = new Bagagem();
             $bagagem->bilhete_id = $bilhetemodel->id;
             $bagagem->tipo_bagagem_id = $tipo->id;
@@ -119,9 +129,6 @@ class BilheteController extends ActiveController
             $bagagem->preco = $tipo->preco;
             $bagagem->save();
         }
-
-        // preço final = voo + malas (função do modelo Bilhete)
-        $bilhetemodel->calcularPrecoFinal();
 
         return $bilhetemodel;
     }
