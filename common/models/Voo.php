@@ -2,6 +2,8 @@
 
 namespace common\models;
 
+//instalar o phpMQTT através do compando (composer require bluerhinos/phpmqtt=@dev)
+use Bluerhinos\phpMQTT;
 use Yii;
 use yii\helpers\ArrayHelper;
 
@@ -411,4 +413,95 @@ class Voo extends \yii\db\ActiveRecord
 
         return $prefixo . $proximoNumero;
     }
+
+    //Funções para notificar os clientes de alterações nos voos
+    // afterSave: corre automaticamente depois de qualquer save() com sucesso
+
+    public function afterSave($insert, $changedAttributes)
+    {
+        // chama o afterSave original para os eventos do Yii continuarem a funcionar
+        parent::afterSave($insert, $changedAttributes);
+
+        //obter os dados do registo em causa
+        //ou seja, um voo que sofreu alteração
+        $id = $this->id;
+        $numero = $this->numero;
+        $aviao = $this->aviao->matricula;
+        $aeroporto_origem = $this->aeroportoOrigem->nome;
+        $aeroporto_destino = $this->aeroportoDestino->nome;
+        $hora_partida_prevista = $this->hora_partida_prevista;
+        $hora_chegada_prevista = $this->hora_chegada_prevista;
+        $porta_embarque = $this->porta_embarque;
+        $estado = $this->estado;
+        //exclui-se o preço pois os preços não sofrem alterações
+
+        //Criar um objeto com uma classe genérica para o JSON
+        $myObj = new \stdClass();
+
+        //o id irá ser usadao na app para filtrar: só notifica quem tem bilhetes neste voo
+        $myObj->id = $id;
+        $myObj->numero = $numero;
+        $myObj->aviao = $aviao;
+        $myObj->aeroportoOrigem = $aeroporto_origem;
+        $myObj->aeroportoChegada = $aeroporto_destino;
+        $myObj->horaPartida = $hora_partida_prevista;
+        $myObj->horaChegada = $hora_chegada_prevista;
+        $myObj->portaEmbarque = $porta_embarque;
+        $myObj->estado = $estado;
+        $myJSON = json_encode($myObj);
+
+        //apenas notifica para a ação update dos voos se houver alguma alteração
+        // $insert = true quando é um voo novo (ainda sem bilhetes, ninguém a notificar)
+        // $changedAttributes vem vazio quando se faz save() sem mudar nada
+        if (!$insert && !empty($changedAttributes))
+            $this->FazPublishNoMosquitto("VOO_UPDATED", $myJSON);
+
+    }
+
+    // afterDelete: corre automaticamente depois de o registo ser apagado da BD
+    public function afterDelete()
+    {
+        parent::afterDelete();
+
+        //o registo já não existe na BD, mas o objeto ainda tem os valores em memória
+        $voo_numero = $this->numero; //interessa ao cliente ver o voo
+
+        //necessário para a app filtrar
+        $voo_id = $this->id;
+
+        $myObj = new \stdClass();
+        $myObj->id = $voo_id;
+
+        //interessa ao cliente ver o número do voo
+        $myObj->numero = $voo_numero;
+        $myJson = json_encode($myObj);
+
+        $this->FazPublishNoMosquitto("VOO_DELETED", $myJson);
+    }
+
+    //Publica uma mensagem no broker Mosquitto
+    //$canal = tópico onde se publica | $msg = JSON com os dados do voo
+    public function FazPublishNoMosquitto($canal, $msg)
+    {
+        //Define- se o broker
+        //Alterar para o número do servidor
+        $server = "127.0.0.1";
+        $port = 1883;
+        $username = "";
+        $password = "";
+        $client_id = "phpMQTT-publisher-" . uniqid(); // define o unique id para evitar dois publishers com o mesmo id
+
+        $mqtt = new phpMQTT($server, $port, $client_id);
+        if ($mqtt->connect(true, NULL, $username, $password)) {
+            $mqtt->publish($canal, $msg, 1);
+            //QoS = 1: garantia de envio, no entanto pode chegar duplicado
+            $mqtt->close();
+        } else {
+            //se o broker não estiver ligado, regista o erro em vez de rebentar
+            file_put_contents("debug.output", "Time out!");
+        }
+
+    }
+
+
 }
