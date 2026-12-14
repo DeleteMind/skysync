@@ -4,12 +4,14 @@ namespace backend\modules\api\controllers;
 
 use yii\rest\ActiveController;
 
-// Público (sem autenticação): os voos são informação pública
+// Público (sem token): os voos são informação pública
 class VooController extends ActiveController
 {
     public $modelClass = 'common\models\Voo';
 
-    // só ficam o "index" (GET api/voos) e a "view" (GET api/voos/{id})
+    // das ações automáticas ficam:
+    // GET .../api/voos       → lista de voos
+    // GET .../api/voos/{id}  → detalhe de um voo
     public function actions()
     {
         $actions = parent::actions();
@@ -18,7 +20,7 @@ class VooController extends ActiveController
     }
 
 
-    // GET api/voos/{id}/escalas  → master/detail: o voo e as suas escalas
+    // GET .../api/voos/{id}/escalas  → master/detail: o voo e as suas escalas
     public function actionEscalas($id)
     {
         $voomodel = new $this->modelClass;
@@ -41,8 +43,8 @@ class VooController extends ActiveController
     }
 
 
-    // GET api/voos/pesquisar?origem=1&destino=2&dataPartida=2026-12-20  → ecrã Pesquisa
-    // (os mesmos dados passam para o Detalhe do voo pelo Intent)
+    // GET .../api/voos/pesquisar?origem=1&destino=2&dataPartida=2026-12-20  → ecrã Pesquisa
+    // (os 3 parâmetros são opcionais; os mesmos dados passam para o Detalhe do voo pelo Intent)
     public function actionPesquisar($origem = null, $destino = null, $dataPartida = null)
     {
         $voomodel = new $this->modelClass;
@@ -83,7 +85,7 @@ class VooController extends ActiveController
     }
 
 
-    // GET api/voos/partidas  → separador "Partidas": voos que partem hoje (todos os aeroportos)
+    // GET .../api/voos/partidas  → separador "Partidas": voos que partem hoje (todos os aeroportos)
     public function actionPartidas()
     {
         $voomodel = new $this->modelClass;
@@ -107,7 +109,7 @@ class VooController extends ActiveController
     }
 
 
-    // GET api/voos/chegadas  → separador "Chegadas": voos que chegam hoje (todos os aeroportos)
+    // GET .../api/voos/chegadas  → separador "Chegadas": voos que chegam hoje (todos os aeroportos)
     public function actionChegadas()
     {
         $voomodel = new $this->modelClass;
@@ -129,5 +131,4 @@ class VooController extends ActiveController
         }
         return $resultado;
     }
-
 }

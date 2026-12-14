@@ -4,7 +4,7 @@ namespace backend\modules\api\controllers;
 
 use yii\rest\ActiveController;
 
-// Público e só de leitura: listas Origem e Destino da Pesquisa
+// Público (sem token) e só de leitura: listas Origem e Destino da Pesquisa
 class AeroportoController extends ActiveController
 {
     public $modelClass = 'common\models\Aeroporto';
@@ -17,7 +17,7 @@ class AeroportoController extends ActiveController
         return $actions;
     }
 
-    // GET api/aeroportos
+    // GET .../api/aeroportos  → dropdowns Origem e Destino do ecrã Pesquisa
     public function actionIndex()
     {
         $aeroportomodel = new $this->modelClass;

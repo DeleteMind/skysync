@@ -71,10 +71,14 @@ class User extends ActiveRecord implements IdentityInterface
     /**
      * {@inheritdoc}
      */
-    public static function findIdentityByAccessToken($token, $type = null): never
+
+    // O Query Parameter chama este metodo dentro do User model para encontrar o utilizador pela auth key
+    // Procura na tabela um utilizador ativo com este $token
+    public static function findIdentityByAccessToken($token, $type = null)
     {
-        throw new NotSupportedException('"findIdentityByAccessToken" is not implemented.');
+        return static::findOne(['auth_key' => $token, 'status' => self::STATUS_ACTIVE]);
     }
+
 
     /**
      * Finds user by username
@@ -260,4 +264,6 @@ class User extends ActiveRecord implements IdentityInterface
         return count(Yii::$app->authManager->getUserIdsByRole('passageiro'));
 
     }
+
+
 }

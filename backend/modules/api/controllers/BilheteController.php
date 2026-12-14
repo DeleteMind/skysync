@@ -2,41 +2,47 @@
 
 namespace backend\modules\api\controllers;
 
-use yii\filters\auth\HttpBasicAuth;
+use backend\modules\api\components\CustomAuth;
 use yii\rest\ActiveController;
 use common\models\Passageiro;
 use common\models\Voo;
 use common\models\Bagagem;
 use common\models\TipoBagagem;
 
+// Todas as rotas deste controller pedem ?access-token=...
 class BilheteController extends ActiveController
 {
     public $modelClass = 'common\models\Bilhete';
 
-    // user autenticado (guardado na função auth)
+    // user autenticado (guardado na função authCustom)
     public $user = null;
 
+    // Sempre que é feito um pedido passa por aqui:
     public function behaviors()
     {
         $behaviors = parent::behaviors();
         $behaviors['authenticator'] = [
-            'class' => HttpBasicAuth::className(),
-            'auth' => [$this, 'auth'],
+            'class' => CustomAuth::className(),
+            'auth' => [$this, 'authCustom'], // 'auth' é o nome da propriedade CustomAuth
         ];
-        return $behaviors;
+
+        return $behaviors; // Devolve esta configuração ao Yii
     }
 
-    public function auth($username, $password)
+    // chamada pela CustomAuth (pedidos com ?access-token=...)
+    public function authCustom($token)
     {
-        $user = \common\models\User::findByUsername($username);
-        if ($user && $user->validatePassword($password)) {
-            $this->user = $user; // guardar user autenticado
-            return $user;
+        // SELECT * FROM user WHERE auth_key = $token AND status = 10
+        $user_ = \common\models\User::findIdentityByAccessToken($token);
+        if ($user_) {
+            $this->user = $user_; // guardar user autenticado
+            return $user_;
         }
         throw new \yii\web\ForbiddenHttpException('No authentication'); //403
     }
 
-    // das ações automáticas só fica a "view" (GET api/bilhetes/{id})
+    // das ações automáticas só fica a "view":
+    // GET .../api/bilhetes/{id}?access-token=...  → detalhe de um bilhete
     public function actions()
     {
         $actions = parent::actions();
@@ -54,7 +60,7 @@ class BilheteController extends ActiveController
     }
 
 
-    // GET api/bilhetes/meus  → ecrã "Os meus bilhetes"
+    // GET .../api/bilhetes/meus?access-token=...  -> ecrã "Os meus bilhetes"
     public function actionMeus()
     {
         $passageiro = Passageiro::findOne(['user_id' => $this->user->id]);
@@ -84,8 +90,9 @@ class BilheteController extends ActiveController
     }
 
 
-    // POST api/bilhetes/comprar  → botão "Pagar"
-    // JSON: { "voo_id": 3, "tipo_bagagem_id": 2 }
+
+    // POST .../api/bilhetes/comprar?access-token=...  → botão "Pagar"
+    // body: { "voo_id": 3, "tipo_bagagem_id": 2 }
     public function actionComprar()
     {
         // vai buscar o 'voo_id' do pedido da app
@@ -101,7 +108,7 @@ class BilheteController extends ActiveController
         // vai buscar o 'tipo_bagagem_id' do pedido da app
         $tipo = TipoBagagem::findOne(\Yii::$app->request->post('tipo_bagagem_id'));
 
-        // passageiro do user autenticado (guardado no $this->user pela função auth)
+        // passageiro do user autenticado (guardado no $this->user pela função authCustom)
         $passageiro = Passageiro::findOne(['user_id' => $this->user->id]);
 
         // preço da mala de porão (fica 0 se for só a de mão)
@@ -134,7 +141,7 @@ class BilheteController extends ActiveController
     }
 
 
-    // PUT api/bilhetes/{id}/checkin  → botão "Fazer check-in"
+    // PUT .../api/bilhetes/{id}/checkin?access-token=...   (sem body)  → botão "Fazer check-in"
     public function actionCheckin($id)
     {
         $bilhetemodel = new $this->modelClass;
@@ -161,7 +168,7 @@ class BilheteController extends ActiveController
     }
 
 
-    // PUT api/bilhetes/{id}/cancelar  → botão "Cancelar bilhete"
+    // PUT .../api/bilhetes/{id}/cancelar?access-token=...   (sem body)  → botão "Cancelar bilhete"
     public function actionCancelar($id)
     {
         $bilhetemodel = new $this->modelClass;
@@ -181,7 +188,7 @@ class BilheteController extends ActiveController
     }
 
 
-    // GET api/bilhetes/{id}/bagagens  → master/detail: o bilhete e as suas malas
+    // GET .../api/bilhetes/{id}/bagagens?access-token=...  → master/detail: o bilhete e as suas malas
     public function actionBagagens($id)
     {
         $bilhetemodel = new $this->modelClass;

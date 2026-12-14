@@ -74,7 +74,7 @@ return [
                     'controller' => 'api/user',
                     'pluralize' => true,
                     'extraPatterns' => [
-                        'GET login' => 'login',
+                        'POST login' => 'login',
                         'POST registo' => 'registo',
                         'GET perfil' => 'perfil',
                         'PUT perfil' => 'perfil',

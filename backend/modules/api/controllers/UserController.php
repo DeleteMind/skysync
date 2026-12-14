@@ -2,51 +2,70 @@
 
 namespace backend\modules\api\controllers;
 
-use yii\filters\auth\HttpBasicAuth;
+use backend\modules\api\components\CustomAuth;
 use yii\rest\Controller;
 use common\models\User;
 use common\models\Passageiro;
 
 class UserController extends Controller
 {
-    // user autenticado (guardado na função auth)
+    // user autenticado (guardado na função authCustom)
     public $user = null;
 
+    // Este metodo é chamado pelo Yii antes de qualquer ação; é aqui que dizemos os "filtros"
+    // que o pedido tem de passar primeiro, como a autenticação
     public function behaviors()
     {
+        // vai buscar os behaviors que o yii\rest\Controller já traz (por exemplo, transformar a resposta em JSON)
+        // assim acrescentamos os nossos sem perder esses
         $behaviors = parent::behaviors();
+
+        // perfil, apagar, logout: ?access-token=...
+        // registo e login não pedem token
         $behaviors['authenticator'] = [
-            'class' => HttpBasicAuth::className(),
-            'except' => ['registo'],   // o registo não pede login
-            'auth' => [$this, 'auth'],
+            'class' => CustomAuth::className(),
+            'except' => ['registo', 'login'],
+            'auth' => [$this, 'authCustom'],   // 'auth' é o nome da propriedade da CustomAuth
         ];
+
         return $behaviors;
     }
 
-    public function auth($username, $password)
+    // chamada pela CustomAuth (pedidos com ?access-token=...)
+    public function authCustom($token)
     {
-        $user = User::findByUsername($username);
-        if ($user && $user->validatePassword($password)) {
-            $this->user = $user; // guardar user autenticado
-            return $user;
+        $user_ = User::findIdentityByAccessToken($token);
+        if ($user_) {
+            $this->user = $user_; // guardar user autenticado
+            return $user_;
         }
         throw new \yii\web\ForbiddenHttpException('No authentication'); //403
     }
 
 
-    // GET api/users/login  → ecrã Login
+    // POST .../api/users/login   (sem token)  → ecrã Login
+    // body: { "username": "...", "password": "..." }
     public function actionLogin()
     {
-        return [
-            'id' => $this->user->id,
-            'username' => $this->user->username,
-            'email' => $this->user->email,
-            'passageiro' => Passageiro::findOne(['user_id' => $this->user->id]),
-        ];
+        $username = \Yii::$app->request->post('username', '');
+        $password = \Yii::$app->request->post('password', '');
+
+        $user = User::findByUsername($username);
+        if ($user && $user->validatePassword($password)) {
+            return [
+                'success' => true,
+                'token' => $user->auth_key,
+                'username' => $user->username,
+            ];
+        }
+        return ['success' => false];
     }
 
 
-    // POST api/users/registo  → ecrã "Criar conta"
+    // POST .../api/users/registo   (sem token)  → ecrã "Criar conta"
+    // body: { "username": "...", "email": "...", "password": "...",
+    //         "nome": "...", "tipo_documento": "...", "numero_documento": "...",
+    //         "nacionalidade": "...", "contacto": "..." }
     public function actionRegisto()
     {
         $request = \Yii::$app->request;
@@ -66,9 +85,13 @@ class UserController extends Controller
         $usermodel->username = $request->post('username');
         $usermodel->email = $request->post('email');
         $usermodel->setPassword($request->post('password', ''));
-        $usermodel->generateAuthKey();
+        $usermodel->generateAuthKey(); // gera a auth_key (o token) do novo utilizador
         $usermodel->status = User::STATUS_ACTIVE;
-        $usermodel->save();
+
+        if (!$usermodel->save()) {
+            \Yii::$app->response->statusCode = 422;
+            return $usermodel->getErrors();
+        }
 
         // 2. criar o passageiro ligado ao user
         $passageiro = new Passageiro();
@@ -79,9 +102,9 @@ class UserController extends Controller
         $passageiro->nacionalidade = $request->post('nacionalidade');
         $passageiro->contacto = $request->post('contacto');
 
-        // se o passageiro tiver erros, apaga o user criado e devolve os erros
+        // se o passageiro tiver erros, apaga MESMO o user criado (não é soft delete) e devolve os erros
         if (!$passageiro->save()) {
-            $usermodel->delete();
+            User::deleteAll(['id' => $usermodel->id]);
             \Yii::$app->response->statusCode = 422;
             return $passageiro->getErrors();
         }
@@ -98,11 +121,14 @@ class UserController extends Controller
     }
 
 
-    // GET api/users/perfil  → ver o perfil
-    // PUT api/users/perfil  → alterar o perfil (só os campos enviados)
+    // GET .../api/users/perfil?access-token=...  → ver o perfil
+    // PUT .../api/users/perfil?access-token=...  → alterar o perfil (só os campos enviados)
+    // body do PUT (todos opcionais): { "nome": "...", "tipo_documento": "...", "numero_documento": "...",
+    //                                  "nacionalidade": "...", "contacto": "...", "email": "..." }
     public function actionPerfil()
     {
         $passageiro = Passageiro::findOne(['user_id' => $this->user->id]);
+
         $request = \Yii::$app->request;
 
         if ($request->isPut) {
@@ -139,7 +165,7 @@ class UserController extends Controller
     }
 
 
-    // DELETE api/users/perfil  → botão "Apagar conta"
+    // DELETE .../api/users/perfil?access-token=...  → botão "Apagar conta"
     public function actionApagar()
     {
         $passageiro = Passageiro::findOne(['user_id' => $this->user->id]);
@@ -157,7 +183,7 @@ class UserController extends Controller
             }
         }
 
-        // soft delete: a conta fica com status apagado
+        // soft delete: a conta fica com status apagado (o token deixa de funcionar)
         $this->user->status = User::STATUS_DELETED;
         $this->user->save();
 
@@ -165,10 +191,10 @@ class UserController extends Controller
     }
 
 
-
-    public function actionLogout(){
-        
-        $this->user->generateAuthKey();
+    // POST .../api/users/logout?access-token=...   (sem body)  → botão "Terminar sessão"
+    public function actionLogout()
+    {
+        $this->user->generateAuthKey(); // token novo
         $this->user->save();
         return ['mensagem' => 'Sessão terminada'];
     }
