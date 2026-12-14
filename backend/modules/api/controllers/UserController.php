@@ -53,14 +53,6 @@ class UserController extends Controller
         $user = User::findByUsername($username);
         if ($user && $user->validatePassword($password)) {
 
-
-            // messaging: publica no canal LOGIN que este user entrou
-            $myObj = new \stdClass();
-            $myObj->username = $user->username;
-            $myObj->data = date('Y-m-d H:i:s');
-            $myJSON = json_encode($myObj);
-            $this->FazPublishNoMosquitto("LOGIN", $myJSON);
-
             return [
                 'success' => true,
                 'token' => $user->auth_key,
@@ -208,24 +200,4 @@ class UserController extends Controller
         return ['mensagem' => 'Sessão terminada'];
     }
 
-
-    public function FazPublishNoMosquitto($canal, $msg)
-    {
-        $server = "127.0.0.1";
-        $port = 1883;
-        $username = ""; // set your username
-        $password = ""; // set your password
-        $client_id = "phpMQTT-publisher"; // unique!
-        $mqtt = new \Bluerhinos\phpMQTT($server, $port, $client_id);
-        // código para conectar
-        if ($mqtt->connect(true, NULL, $username, $password))
-        {
-            // Aqui é feita a publicação
-            $mqtt->publish($canal, $msg, 0);
-            $mqtt->close();
-        }
-        else {
-            file_put_contents("debug.output", "Time out!");
-        }
-    }
 }
