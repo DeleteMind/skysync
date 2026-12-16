@@ -493,8 +493,8 @@ class Voo extends \yii\db\ActiveRecord
 
         $mqtt = new phpMQTT($server, $port, $client_id);
         if ($mqtt->connect(true, NULL, $username, $password)) {
-            $mqtt->publish($canal, $msg, 1);
-            //QoS = 1: garantia de envio, no entanto pode chegar duplicado
+            $mqtt->publish($canal, $msg, 0);
+            //Deveria de ser QoS = 1: garantia de envio, no entanto pode chegar duplicado
             $mqtt->close();
         } else {
             //se o broker não estiver ligado, regista o erro em vez de rebentar
