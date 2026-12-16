@@ -23,6 +23,7 @@ return [
             'csrfParam' => '_csrf-backend',
 
             // Permite ao Yii executar o código em ficheiro JSON via Yii::$app->request->post()
+            // Para a API conseguir ler o body em JSON dos pedidos (POST/PUT)
             'parsers' => [
                 'application/json' => 'yii\web\JsonParser',
             ],
