@@ -105,4 +105,48 @@ class BagagemController extends \yii\web\Controller
 
 
 
+    // PUT .../api/bagagens/{id}?access-token=...
+    public function actionAlterarBagagem($id)
+    {
+        $bagagemmodel = new $this->modelClass();
+        $bagagemEncontrada = $bagagemmodel::findOne($id);
+        if (!$bagagemEncontrada) {
+            throw new \yii\web\NotFoundHttpException('Bagagem não existe');
+        }
+
+        // a mala tem de ser de um bilhete do user autenticado
+        $this->checkAccess('alterar-bagagem', $bagagemEncontrada);
+
+        $bilhete = $bagagemEncontrada->bilhete;
+        if ($bilhete->estado != $bilhete::ESTADO_PAGO) {
+            throw new \yii\web\ForbiddenHttpException('Este bilhete não permite alterar bagagens');
+        }
+        if ($bilhete->check_in) {
+            throw new \yii\web\ForbiddenHttpException('Já fez check-in, não pode alterar bagagens');
+        }
+
+        // vai buscar o novo 'tipo_bagagem_id' do pedido da app
+        $tipo = \common\models\TipoBagagem::findOne(\Yii::$app->request->post('tipo_bagagem_id'));
+        if (!$tipo) {
+            throw new \yii\web\NotFoundHttpException('Tipo de bagagem não existe');
+        }
+
+        // diferença de preço entre a mala nova e a antiga (pode ser negativa)
+        $diferenca = $tipo->preco - $bagagemEncontrada->preco;
+
+        $bagagemEncontrada->tipo_bagagem_id = $tipo->id;
+        $bagagemEncontrada->peso = $tipo->peso_maximo;
+        $bagagemEncontrada->preco = $tipo->preco;
+
+        if (!$bagagemEncontrada->save()) {
+            \Yii::$app->response->statusCode = 422;
+            return $bagagemEncontrada->getErrors();
+        }
+
+        // o total do bilhete acompanha a mudança de preço
+        $bilhete->preco_total += $diferenca;
+        $bilhete->save();
+
+        return $bagagemEncontrada;
+    }
 }
