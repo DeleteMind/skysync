@@ -117,6 +117,9 @@ return [
                     'pluralize' => true,
                     'extraPatterns' => [
                         'POST adicionar' => 'adicionar',
+                        'GET {id}/bagagens' => 'bagagens',
+                        'PUT {id}/apagar' => 'apagar',
+                        'DELETE {id}/alterar' => 'alterar',
                     ],
 
                 ],

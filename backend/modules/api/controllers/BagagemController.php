@@ -152,7 +152,7 @@ class BagagemController extends ActiveController
 
 
     // PUT .../api/bagagens/{id}?access-token=...
-    public function actionAlterarBagagem($id)
+    public function actionAlterar($id)
     {
         $bagagemmodel = new $this->modelClass();
         $bagagemEncontrada = $bagagemmodel::findOne($id);
@@ -161,7 +161,7 @@ class BagagemController extends ActiveController
         }
 
         // a mala tem de ser de um bilhete do user autenticado
-        $this->checkAccess('alterar-bagagem', $bagagemEncontrada);
+        $this->checkAccess('alterar', $bagagemEncontrada);
 
         $bilhete = $bagagemEncontrada->bilhete;
         if ($bilhete->estado != $bilhete::ESTADO_PAGO) {
