@@ -99,5 +99,5 @@ class BagagemController extends ActiveController
         return $bagagemModel;
     }
 
-    
+
 }
