@@ -6,7 +6,6 @@ use backend\modules\api\components\CustomAuth;
 
 class BagagemController extends \yii\web\Controller
 {
-
     public $modelClass = 'common\models\Bagagem';
 
     // user autenticado (guardado na função authCustom)
@@ -45,16 +44,65 @@ class BagagemController extends \yii\web\Controller
         return $actions;
     }
 
-    // só o dono pode usar o bilhete
-    // (chamado sozinho pela "view" e à mão no checkin, cancelar e bagagens)
+    // só o dono da bagagem pode usar
+    // (chamado sozinho pela "view"
     public function checkAccess($action, $model = null, $params = [])
     {
         if ($this->user && $model && $model->passageiro->user_id != $this->user->id) {
-            throw new \yii\web\ForbiddenHttpException('Este bilhete não é seu');
+            throw new \yii\web\ForbiddenHttpException('Esta bagagem não é seu');
         }
     }
 
 
-    
+    // GET .../api/bilhetes/{id}/bagagens?access-token=... master/detail: o bilhete e as suas malas
+    public function actionBagagens($id)
+    {
+        $bagagemmodel = new $this->modelClass();
+        $bagagemEncontrada = $bagagemmodel::findOne($id);
+        if (!$bagagemEncontrada) {
+            throw new \yii\web\NotFoundHttpException('Bagagem não existe');
+        }
+        $this->checkAccess('obter-bagagem', $bagagemEncontrada);
+
+        return [
+            'id' => $bagagemEncontrada->id,
+            'bilhete' => $bagagemEncontrada->bilhete->numero,
+            'tipo' => $bagagemEncontrada->tipoBagagem->nome,
+            'peso' => $bagagemEncontrada->peso,
+            'preco' => $bagagemEncontrada->preco,
+        ];
+    }
+
+
+    // DELETE .../api/bagagens/{id}?access-token=...
+    public function actionApagar($id)
+    {
+        $bagagemmodel = new $this->modelClass;
+        $bagagemEncontrada = $bagagemmodel::findOne($id);
+        if (!$bagagemEncontrada) {
+            throw new \yii\web\NotFoundHttpException("Bagagem não existe");
+        }
+
+        // a mala tem de ser de um bilhete do user autenticado
+        $this->checkAccess('apagar-bagagem', $bagagemEncontrada);
+
+        $bilhete = $bagagemEncontrada->bilhete;
+        if ($bilhete->estado != $bilhete::ESTADO_PAGO) {
+            throw new \yii\web\ForbiddenHttpException("Este bilhete não permite retirar bagagens");
+        }
+        if ($bilhete->check_in) {
+            throw new \yii\web\ForbiddenHttpException("Já fez check-in, não pode retirar bagagens");
+        }
+
+        // o preço da mala sai do total do bilhete
+        $bilhete->preco_total -= $bagagemEncontrada->preco;
+        $bilhete->save();
+
+        $bagagemEncontrada->delete();
+
+        return ['mensagem' => 'Bagagem retirada'];
+    }
+
+
 
 }
