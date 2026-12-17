@@ -3,9 +3,16 @@
 namespace backend\modules\api\controllers;
 
 use backend\modules\api\components\CustomAuth;
+use common\models\Bagagem;
+use common\models\Bilhete;
+use common\models\Passageiro;
+use common\models\TipoBagagem;
+use common\models\Voo;
+use yii\rest\ActiveController;
 
-class BagagemController extends \yii\web\Controller
+class BagagemController extends ActiveController
 {
+
     public $modelClass = 'common\models\Bagagem';
 
     // user autenticado (guardado na função authCustom)
@@ -71,6 +78,45 @@ class BagagemController extends \yii\web\Controller
             'peso' => $bagagemEncontrada->peso,
             'preco' => $bagagemEncontrada->preco,
         ];
+    }
+
+
+    // POST .../api/bagagem/adicionar?access-token=
+    // body: { "bilhete_id": 3, "tipo_bagagem_id": 2 }
+    public function actionAdicionar()
+    {
+
+        $bilhete = Bilhete::findOne(\Yii::$app->request->post('bilhete_id'));
+        // vai buscar o 'tipo_bagagem_id' do pedido da app
+
+        $tipo_bagagem = TipoBagagem::findOne(\Yii::$app->request->post('tipo_bagagem_id'));
+
+        if (!$bilhete) {
+            throw new \yii\web\NotFoundHttpException("Bilhete não existe");
+        }
+
+        if (!$tipo_bagagem) {
+            throw new \yii\web\NotFoundHttpException("Tipo de bagagem não existe");
+        }
+
+        $bagagemModel = new $this->modelClass;
+        $bagagemModel->bilhete_id = $bilhete->id;
+        $bagagemModel->tipo_bagagem_id = $tipo_bagagem->id;
+        $bagagemModel->peso = $tipo_bagagem->peso_maximo;
+        $bagagemModel->preco = $tipo_bagagem->preco;
+
+        $bagagemModel->save();
+
+        if (!$bagagemModel->save()) {
+            \Yii::$app->response->statusCode = 422;
+            return $bagagemModel->getErrors();
+        }
+
+        // o preço do bilhete sobe com o preço da mala
+        $bilhete->preco_total = $bilhete->preco_total + $tipo_bagagem->preco;
+        $bilhete->save();
+
+        return $bagagemModel;
     }
 
 
