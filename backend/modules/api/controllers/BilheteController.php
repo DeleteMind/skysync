@@ -128,7 +128,7 @@ class BilheteController extends ActiveController
         $bilhetemodel->save();
 
         // criar a bagagem, só se escolheu mala de porão
-        if ($precoMala > 0) {
+        if ($tipo) {
             $bagagem = new Bagagem();
             $bagagem->bilhete_id = $bilhetemodel->id;
             $bagagem->tipo_bagagem_id = $tipo->id;
