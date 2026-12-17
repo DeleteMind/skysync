@@ -3,11 +3,13 @@
 namespace backend\modules\api\controllers;
 
 use backend\modules\api\components\CustomAuth;
+use common\models\Bilhete;
 use yii\rest\ActiveController;
 use common\models\Passageiro;
 use common\models\Voo;
 use common\models\Bagagem;
 use common\models\TipoBagagem;
+use yii\web\NotFoundHttpException;
 
 // Todas as rotas deste controller pedem ?access-token=...
 class BilheteController extends ActiveController
@@ -209,4 +211,51 @@ class BilheteController extends ActiveController
         }
         return $bagagens;
     }
+
+    public function actionDelete($id)
+    {
+        $bilheteModel = $this->modelClass;
+        $bilhete = $bilheteModel::findOne($id);
+
+        if ($bilhete == null)
+        {
+            throw new NotFoundHttpException('Não existe o bilhete indicado');
+        }
+
+        $this->checkAccess('delete', $bilhete);
+
+        $bagagensBilhete = Bagagem::deleteAll(['bilhete_id' => $bilhete->id]);
+        $bilhete->delete();
+        return $bilhete;
+    }
+
+    //Apaga todos os bilhetes e todas as suas bagagens
+    public function actionEliminar()
+    {
+        $modelBilhete = $this->modelClass;
+        $bilhetesPassageiro = $modelBilhete::find()->where(['passageiro_id' => $this->user->passageiro->id])->all();
+        $arrayBagagem = [];
+
+        foreach($bilhetesPassageiro as $bilhete)
+        {
+            $bagagens = Bagagem::find()->where(['bilhete_id' => $bilhete->id])->all();
+            $arrayBagagem = array_merge($arrayBagagem, $bagagens);
+        }
+
+        // apagar primeiro as malas (chave estrangeira bilhete_id)
+        foreach($arrayBagagem as $bagagem)
+        {
+            $bagagem->delete();
+        }
+
+        // depois os bilhetes
+        foreach($bilhetesPassageiro as $bilhete)
+        {
+            $bilhete->delete();
+        }
+
+        return count($bilhetesPassageiro);
+
+    }
+
 }
