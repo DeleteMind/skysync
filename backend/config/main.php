@@ -110,6 +110,14 @@ return [
                         'GET chegadas' => 'chegadas',      // 'chegadas' é 'actionChegadas'
                     ],
                 ],
+                [ 'class' => 'yii\rest\UrlRule',
+                    'controller' => 'api/bagagem',
+                    'pluralize' => true,
+                    'extraPatterns' => [
+                        'POST adicionar' => 'adicionar',
+                    ],
+
+                ],
             ],
         ],
     ],

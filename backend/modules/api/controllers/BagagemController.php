@@ -3,6 +3,11 @@
 namespace backend\modules\api\controllers;
 
 use backend\modules\api\components\CustomAuth;
+use common\models\Bagagem;
+use common\models\Bilhete;
+use common\models\Passageiro;
+use common\models\TipoBagagem;
+use common\models\Voo;
 
 class BagagemController extends \yii\web\Controller
 {
@@ -55,6 +60,33 @@ class BagagemController extends \yii\web\Controller
     }
 
 
-    
+    // POST .../api/bagagem/adicionar?access-token=
+    // body: { "bilhete_id": 3, "tipo_bagagem_id": 2 , "peso": 20, "preco" : 12}
+    public function actionAdicionar()
+    {
+
+
+        $bilhete = Bilhete::findOne(\Yii::$app->request->post('bilhete_id'));
+
+
+        if (!$bilhete) {
+            throw new \yii\web\NotFoundHttpException("Voo não existe");
+        }
+
+        // vai buscar o 'tipo_bagagem_id' do pedido da app
+        $bagagem = Bagagem::findOne(\Yii::$app->request->post('tipo_bagagem_id'));
+
+        // criar o bilhete, já com o preço final (voo + mala)
+        $bagagemModel = new $this->modelClass;
+        $bagagemModel->bilhete_id = $bilhete->id;
+        $bagagemModel->tipo_bagagem_id = $bagagem->id;
+
+        $bagagemModel->save();
+
+        // criar a bagagem, só se escolheu mala de porão
+
+        return $bagagemModel;
+    }
+
 
 }
