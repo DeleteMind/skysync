@@ -45,4 +45,16 @@ class BagagemController extends \yii\web\Controller
         return $actions;
     }
 
+    // só o dono pode usar o bilhete
+    // (chamado sozinho pela "view" e à mão no checkin, cancelar e bagagens)
+    public function checkAccess($action, $model = null, $params = [])
+    {
+        if ($this->user && $model && $model->passageiro->user_id != $this->user->id) {
+            throw new \yii\web\ForbiddenHttpException('Este bilhete não é seu');
+        }
+    }
+
+
+    
+
 }
