@@ -2,6 +2,7 @@
 
 namespace backend\modules\api\controllers;
 
+use common\models\Voo;
 use yii\rest\ActiveController;
 
 // Público (sem token) e só de leitura: listas Origem e Destino da Pesquisa
@@ -21,9 +22,13 @@ class AeroportoController extends ActiveController
     public function actionIndex()
     {
         $aeroportomodel = new $this->modelClass;
-        $recs = $aeroportomodel::find()
+        $recs = $aeroportomodel::find()                 // recs -> records
             ->select(['id', 'nome', 'codigo_iata'])
-            ->where(['not', ['codigo_iata' => null]])
+            ->where(['or',
+                    ['id' => Voo::find()->select('aeroporto_origem_id')],
+                    ['id' => Voo::find()->select('aeroporto_destino_id')],
+                ])
+            ->andwhere(['not', ['codigo_iata' => null]])
             ->orderBy('nome')
             ->all();
         return $recs;
