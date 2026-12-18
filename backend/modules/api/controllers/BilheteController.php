@@ -91,6 +91,52 @@ class BilheteController extends ActiveController
         return $resultado;
     }
 
+    public function actionMeuBilhete($id)
+    {
+
+        $modelBilhete = $this->modelClass;
+        $passageiro = Passageiro::findOne(['user_id' => $this->user->id]);
+        $bilhete = $modelBilhete::findOne($id);
+
+        // o bilhete tem de existir e ser deste passageiro
+        if ($bilhete == null || $bilhete->passageiro_id != $passageiro->id) {
+            throw new \yii\web\NotFoundHttpException('Bilhete não encontrado.');
+        }
+
+        $this->checkAccess('meu-bilhete', $bilhete);
+
+        $bilheteClassPersonalizada = new \stdClass;
+        $voo = $bilhete->voo;
+
+        $bilheteClassPersonalizada->id = $bilhete->id;
+        $bilheteClassPersonalizada->numero_bilhete = $bilhete->numero;
+        $bilheteClassPersonalizada->estado = $bilhete->estado;
+        $bilheteClassPersonalizada->check_in = $bilhete->check_in;
+        $bilheteClassPersonalizada->preco_total = $bilhete->preco_total;
+        $bilheteClassPersonalizada->passageiro_nome = $passageiro->nome;
+        $bilheteClassPersonalizada->numero_voo = $voo->numero;
+        $bilheteClassPersonalizada->aeroportoOrigem = $voo->aeroportoOrigem->codigo_iata;
+        $bilheteClassPersonalizada->aeroportoDestino = $voo->aeroportoDestino->codigo_iata;
+        $bilheteClassPersonalizada->hora_partida_prevista = $voo->hora_partida_prevista;
+        $bilheteClassPersonalizada->porta_embarque = $voo->porta_embarque;
+        $bilheteClassPersonalizada->voos = $voo->escalas;
+
+        // bagagens deste bilhete (só os campos que a app usa)
+        $bagagens = [];
+        foreach ($bilhete->bagagems as $bagagem) {
+            $bagagens[] = [
+                'id' => $bagagem->id,
+                'tipo_bagagem_id' => $bagagem->tipo_bagagem_id,
+                'peso' => $bagagem->peso,
+                'preco' => $bagagem->preco,
+            ];
+        }
+        
+        $bilheteClassPersonalizada->bagagens = $bagagens;
+
+        return $bilheteClassPersonalizada;
+    }
+
 
 
     // POST .../api/bilhetes/comprar?access-token=...  → botão "Pagar"
