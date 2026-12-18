@@ -52,7 +52,6 @@ class UserController extends Controller
 
         $user = User::findByUsername($username);
         if ($user && $user->validatePassword($password)) {
-
             return [
                 'success' => true,
                 'token' => $user->auth_key,

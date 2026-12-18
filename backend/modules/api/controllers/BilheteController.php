@@ -270,7 +270,8 @@ class BilheteController extends ActiveController
 
         $this->checkAccess('delete', $bilhete);
 
-        $bagagensBilhete = Bagagem::deleteAll(['bilhete_id' => $bilhete->id]);
+        Bagagem::deleteAll(['bilhete_id' => $bilhete->id]);
+
         $bilhete->delete();
         return $bilhete;
     }

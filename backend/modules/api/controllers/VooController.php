@@ -43,7 +43,7 @@ class VooController extends ActiveController
     }
 
 
-    // GET .../api/voos/pesquisar?origem=1&destino=2&dataPartida=2026-12-20  → ecrã Pesquisa
+    // GET .../api/voos/pesquisar?origem=1&destino=2&dataPartida=2026-12-20  -> ecrã Pesquisa
     // (os 3 parâmetros são opcionais; os mesmos dados passam para o Detalhe do voo pelo Intent)
     public function actionPesquisar($origem = null, $destino = null, $dataPartida = null)
     {
