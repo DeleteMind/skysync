@@ -70,72 +70,84 @@ class BilheteController extends ActiveController
         $resultado = [];
         foreach ($passageiro->bilhetes as $bilhete) {
             $voo = $bilhete->voo;
+
+            // malas deste bilhete (o detalhe mostra peso e preço)
+            $bagagens = [];                                          // ← NOVO
+            foreach ($bilhete->bagagems as $bagagem) {
+                $bagagens[] = [
+                    'id' => $bagagem->id,
+                    'tipo_bagagem_id' => $bagagem->tipo_bagagem_id,
+                    'peso' => $bagagem->peso,
+                    'preco' => $bagagem->preco,
+                ];
+            }
+
             $resultado[] = [
                 'id' => $bilhete->id,
-                //'numero' => $bilhete->numero,
+                'numero' => $bilhete->numero,
                 'estado' => $bilhete->estado,
                 'check_in' => $bilhete->check_in,
-                //'preco_total' => $bilhete->preco_total,
-                //'passageiro' => $passageiro->nome,
-                //'bagagem' => count($bilhete->bagagems),
+                'preco_total' => $bilhete->preco_total,
+                'passageiro' => $passageiro->nome,
+                'bagagens' => $bagagens,                             // ← ERA: 'bagagem' => count(...)
                 'voo' => [
                     'numero_voo' => $voo->numero,
                     'origem' => $voo->aeroportoOrigem->codigo_iata,
                     'destino' => $voo->aeroportoDestino->codigo_iata,
                     'data_partida' => $voo->hora_partida_prevista,
                     'porta' => $voo->porta_embarque,
-                    //'escalas' => count($voo->escalas),
                 ],
             ];
         }
         return $resultado;
     }
 
-    public function actionMeuBilhete($id)
-    {
-
-        $modelBilhete = $this->modelClass;
-        $passageiro = Passageiro::findOne(['user_id' => $this->user->id]);
-        $bilhete = $modelBilhete::findOne($id);
-
-        // o bilhete tem de existir e ser deste passageiro
-        if ($bilhete == null || $bilhete->passageiro_id != $passageiro->id) {
-            throw new \yii\web\NotFoundHttpException('Bilhete não encontrado.');
-        }
-
-        $this->checkAccess('meu-bilhete', $bilhete);
-
-        $bilheteClassPersonalizada = new \stdClass;
-        $voo = $bilhete->voo;
-
-        $bilheteClassPersonalizada->id = $bilhete->id;
-        $bilheteClassPersonalizada->numero_bilhete = $bilhete->numero;
-        $bilheteClassPersonalizada->estado = $bilhete->estado;
-        $bilheteClassPersonalizada->check_in = $bilhete->check_in;
-        $bilheteClassPersonalizada->preco_total = $bilhete->preco_total;
-        $bilheteClassPersonalizada->passageiro_nome = $passageiro->nome;
-        $bilheteClassPersonalizada->numero_voo = $voo->numero;
-        $bilheteClassPersonalizada->aeroportoOrigem = $voo->aeroportoOrigem->codigo_iata;
-        $bilheteClassPersonalizada->aeroportoDestino = $voo->aeroportoDestino->codigo_iata;
-        $bilheteClassPersonalizada->hora_partida_prevista = $voo->hora_partida_prevista;
-        $bilheteClassPersonalizada->porta_embarque = $voo->porta_embarque;
-        $bilheteClassPersonalizada->voos = $voo->escalas;
-
-        // bagagens deste bilhete (só os campos que a app usa)
-        $bagagens = [];
-        foreach ($bilhete->bagagems as $bagagem) {
-            $bagagens[] = [
-                'id' => $bagagem->id,
-                'tipo_bagagem_id' => $bagagem->tipo_bagagem_id,
-                'peso' => $bagagem->peso,
-                'preco' => $bagagem->preco,
-            ];
-        }
-        
-        $bilheteClassPersonalizada->bagagens = $bagagens;
-
-        return $bilheteClassPersonalizada;
-    }
+//    // GET .../api/bilhetes/meu-bilhete?id=11&access-token=...  → ecrã do detalhe do bilhete
+//    public function actionMeuBilhete($id)
+//    {
+//
+//        $modelBilhete = $this->modelClass;
+//        $passageiro = Passageiro::findOne(['user_id' => $this->user->id]);
+//        $bilhete = $modelBilhete::findOne($id);
+//
+//        // o bilhete tem de existir e ser deste passageiro
+//        if ($bilhete == null || $bilhete->passageiro_id != $passageiro->id) {
+//            throw new \yii\web\NotFoundHttpException('Bilhete não encontrado.');
+//        }
+//
+//        $this->checkAccess('meu-bilhete', $bilhete);
+//
+//        $bilheteClassPersonalizada = new \stdClass;
+//        $voo = $bilhete->voo;
+//
+//        $bilheteClassPersonalizada->id = $bilhete->id;
+//        $bilheteClassPersonalizada->numero_bilhete = $bilhete->numero;
+//        $bilheteClassPersonalizada->estado = $bilhete->estado;
+//        $bilheteClassPersonalizada->check_in = $bilhete->check_in;
+//        $bilheteClassPersonalizada->preco_total = $bilhete->preco_total;
+//        $bilheteClassPersonalizada->passageiro_nome = $passageiro->nome;
+//        $bilheteClassPersonalizada->numero_voo = $voo->numero;
+//        $bilheteClassPersonalizada->aeroportoOrigem = $voo->aeroportoOrigem->codigo_iata;
+//        $bilheteClassPersonalizada->aeroportoDestino = $voo->aeroportoDestino->codigo_iata;
+//        $bilheteClassPersonalizada->hora_partida_prevista = $voo->hora_partida_prevista;
+//        $bilheteClassPersonalizada->porta_embarque = $voo->porta_embarque;
+//        $bilheteClassPersonalizada->voos = $voo->escalas;
+//
+//        // bagagens deste bilhete (só os campos que a app usa)
+//        $bagagens = [];
+//        foreach ($bilhete->bagagems as $bagagem) {
+//            $bagagens[] = [
+//                'id' => $bagagem->id,
+//                'tipo_bagagem_id' => $bagagem->tipo_bagagem_id,
+//                'peso' => $bagagem->peso,
+//                'preco' => $bagagem->preco,
+//            ];
+//        }
+//
+//        $bilheteClassPersonalizada->bagagens = $bagagens;
+//
+//        return $bilheteClassPersonalizada;
+//    }
 
 
 
