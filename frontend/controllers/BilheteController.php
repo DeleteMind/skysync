@@ -185,7 +185,7 @@ class BilheteController extends Controller
 
             // Tipo de bagagem escolhido no form
             $tipo = TipoBagagem::findOne($this->request->post('tipo_bagagem_id'));
-            $temPorao = $tipo && $tipo->preco > 0;   // a de mão (preço 0) não se guarda
+            $temPorao = $tipo != null;   // guarda sempre a bagagem escolhida (também a de mão, igual à API)
 
             // Tudo ou nada
             $transaction = Yii::$app->db->beginTransaction();
