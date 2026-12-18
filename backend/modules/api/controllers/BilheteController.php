@@ -72,19 +72,19 @@ class BilheteController extends ActiveController
             $voo = $bilhete->voo;
             $resultado[] = [
                 'id' => $bilhete->id,
-                'numero' => $bilhete->numero,
+                //'numero' => $bilhete->numero,
                 'estado' => $bilhete->estado,
                 'check_in' => $bilhete->check_in,
-                'preco_total' => $bilhete->preco_total,
-                'passageiro' => $passageiro->nome,
-                'malas' => count($bilhete->bagagems),
+                //'preco_total' => $bilhete->preco_total,
+                //'passageiro' => $passageiro->nome,
+                //'bagagem' => count($bilhete->bagagems),
                 'voo' => [
-                    'numero' => $voo->numero,
+                    'numero_voo' => $voo->numero,
                     'origem' => $voo->aeroportoOrigem->codigo_iata,
                     'destino' => $voo->aeroportoDestino->codigo_iata,
-                    'hora_partida' => $voo->hora_partida_prevista,
+                    'data_partida' => $voo->hora_partida_prevista,
                     'porta' => $voo->porta_embarque,
-                    'escalas' => count($voo->escalas),
+                    //'escalas' => count($voo->escalas),
                 ],
             ];
         }
