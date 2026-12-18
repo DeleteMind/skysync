@@ -21,16 +21,38 @@ class AeroportoController extends ActiveController
     // GET .../api/aeroportos  → dropdowns Origem e Destino do ecrã Pesquisa
     public function actionIndex()
     {
+        // para apresentar apenas o voo que ainda está a venda na app
+        $voosDisponiveis = date('Y-m-d H:i:s');
+        $estadosVenda = [Voo::ESTADO_AGENDADO, Voo::ESTADO_ATRASADO];
+
         $aeroportomodel = new $this->modelClass;
-        $recs = $aeroportomodel::find()                 // recs -> records
+
+        // para filtrar os dois na app, assim aparece aeroportos com voos na origem e destino separados
+        // ORIGENS: aeroportos de onde parte algum voo à venda
+        $origens = $aeroportomodel::find()
             ->select(['id', 'nome', 'codigo_iata'])
-            ->where(['or',
-                    ['id' => Voo::find()->select('aeroporto_origem_id')],
-                    ['id' => Voo::find()->select('aeroporto_destino_id')],
-                ])
-            ->andwhere(['not', ['codigo_iata' => null]])
+            ->where(['id' => Voo::find()
+                ->select('aeroporto_origem_id')
+                ->where(['estado' => $estadosVenda])
+                ->andWhere(['>', 'hora_partida_prevista', $voosDisponiveis])])
+            ->andWhere(['not', ['codigo_iata' => null]])
             ->orderBy('nome')
             ->all();
-        return $recs;
+
+        // DESTINOS: aeroportos onde chega algum voo à venda
+        $destinos = $aeroportomodel::find()
+            ->select(['id', 'nome', 'codigo_iata'])
+            ->where(['id' => Voo::find()
+                ->select('aeroporto_destino_id')
+                ->where(['estado' => $estadosVenda])
+                ->andWhere(['>', 'hora_partida_prevista', $voosDisponiveis])])
+            ->andWhere(['not', ['codigo_iata' => null]])
+            ->orderBy('nome')
+            ->all();
+
+        return [
+            'origens' => $origens,
+            'destinos' => $destinos,
+        ];
     }
 }

@@ -60,8 +60,14 @@ class VooController extends ActiveController
         $resultado = [];
         foreach ($voos as $voo) {
             $escalas = [];
-            foreach ($voo->escalas as $escala) {
-                $escalas[] = $escala->aeroporto->codigo_iata;
+                foreach ($voo->getEscalas()->orderBy('ordem')->all() as $escala) {
+                    $escalas[] = [
+                        'id' => $escala->id,
+                        'ordem' => $escala->ordem,
+                        'aeroporto' => $escala->aeroporto->codigo_iata,
+                        'hora_chegada' => $escala->hora_chegada,
+                        'hora_partida' => $escala->hora_partida,
+                    ];
             }
 
             $resultado[] = [
