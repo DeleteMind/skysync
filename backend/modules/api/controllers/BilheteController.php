@@ -77,6 +77,7 @@ class BilheteController extends ActiveController
                 $bagagens[] = [
                     'id' => $bagagem->id,
                     'tipo_bagagem_id' => $bagagem->tipo_bagagem_id,
+                    'tipo' => $bagagem->tipoBagagem->nome,
                     'peso' => $bagagem->peso,
                     'preco' => $bagagem->preco,
                 ];
