@@ -91,7 +91,7 @@ return [
                     'pluralize' => true,
                     'extraPatterns' => [
                         'GET meus' => 'meus',                  // 'meus' é 'actionMeus'
-                        'GET meu-bilhete/{id}' => 'meu-bilhete',    // 'meus' é 'actionMeus'
+                        //'GET meu-bilhete/{id}' => 'meu-bilhete',    // 'meus' é 'actionMeus'
                         'POST comprar' => 'comprar',           // 'comprar' é 'actionComprar'
                         'PUT {id}/checkin' => 'checkin',       // 'checkin' é 'actionCheckin'
                         'PUT {id}/cancelar' => 'cancelar',     // 'cancelar' é 'actionCancelar'

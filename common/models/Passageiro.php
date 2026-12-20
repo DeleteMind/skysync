@@ -20,7 +20,6 @@ use Yii;
  */
 class Passageiro extends \yii\db\ActiveRecord
 {
-
     /**
      * ENUM field values
      */
@@ -166,29 +165,28 @@ class Passageiro extends \yii\db\ActiveRecord
         $myObj->nome = $nome;
         $myObj->nacionalidade = $nacionalidade;
         $myJSON = json_encode($myObj);
-        if ($insert)
-            $this->FazPublishNoMosquitto("REGISTO", $myJSON);   // passageiro novo (registo)
-        else
-            $this->FazPublishNoMosquitto("PERFIL", $myJSON);    // passageiro alterado (perfil)
+        if ($insert) {
+            $this->FazPublishNoMosquitto('REGISTO', $myJSON);   // passageiro novo (registo)
+        } else {
+            $this->FazPublishNoMosquitto('PERFIL', $myJSON);    // passageiro alterado (perfil)
+        }
     }
 
     public function FazPublishNoMosquitto($canal, $msg)
     {
-        $server = "127.0.0.1";
+        $server = '127.0.0.1';
         $port = 1883;
-        $username = ""; // set your username
-        $password = ""; // set your password
-        $client_id = "phpMQTT-publisher"; // unique!
+        $username = ''; // set your username
+        $password = ''; // set your password
+        $client_id = 'phpMQTT-publisher' . uniqid(); // unique! id unico em cada publicacao
         $mqtt = new \Bluerhinos\phpMQTT($server, $port, $client_id);
         // código para conectar
-        if ($mqtt->connect(true, NULL, $username, $password))
-        {
+        if ($mqtt->connect(true, null, $username, $password)) {
             // Aqui é feita a publicação
             $mqtt->publish($canal, $msg, 0);
             $mqtt->close();
-        }
-        else {
-            file_put_contents("debug.output", "Time out!");
+        } else {
+            file_put_contents('debug.output', 'Time out!');
         }
     }
 }

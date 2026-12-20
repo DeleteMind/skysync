@@ -288,7 +288,7 @@ class BilheteController extends ActiveController
         return $bilhete;
     }
 
-    //Apaga todos os bilhetes e todas as suas bagagens
+    //Apaga todos os bilhetes e todas as suas bagagens     (PERGUNTAR DEVIDO AO BOTAO)
     public function actionEliminar()
     {
         $modelBilhete = $this->modelClass;
