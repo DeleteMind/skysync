@@ -113,14 +113,16 @@ return [
                         'GET chegadas' => 'chegadas',      // 'chegadas' é 'actionChegadas'
                     ],
                 ],
+
+                // BAGAGEM
                 [ 'class' => 'yii\rest\UrlRule',
                     'controller' => 'api/bagagem',
                     'pluralize' => true,
                     'extraPatterns' => [
-                        'POST adicionar' => 'adicionar',
-                        'GET {id}/bagagens' => 'bagagens',
-                        'PUT {id}/apagar' => 'apagar',
-                        'DELETE {id}/alterar' => 'alterar',
+                        'GET {id}' => 'bagagens',       // GET    bagagens/5  -> actionBagagens
+                        'POST' => 'adicionar',          // POST   bagagens   -> actionAdicionar
+                        'PUT {id}' => 'alterar',
+                        'DELETE {id}' => 'apagar',
                     ],
 
                 ],

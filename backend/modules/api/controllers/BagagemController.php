@@ -47,7 +47,7 @@ class BagagemController extends ActiveController
     public function actions()
     {
         $actions = parent::actions();
-        unset($actions['index'], $actions['create'], $actions['update'], $actions['delete']);
+        unset($actions['index'], $actions['view'], $actions['create'], $actions['update'], $actions['delete']);
         return $actions;
     }
 
@@ -55,7 +55,7 @@ class BagagemController extends ActiveController
     // (chamado sozinho pela "view"
     public function checkAccess($action, $model = null, $params = [])
     {
-        if ($this->user && $model && $model->passageiro->user_id != $this->user->id) {
+        if ($this->user && $model && $model->bilhete->passageiro->user_id != $this->user->id) {
             throw new \yii\web\ForbiddenHttpException('Esta bagagem não é seu');
         }
     }
