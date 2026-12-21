@@ -33,6 +33,7 @@ class BilheteController extends Controller
                     'class' => VerbFilter::className(),
                     'actions' => [
                         'delete' => ['POST'],
+                        'cancelar' => ['POST'],
                     ],
                 ],
             ]
@@ -249,6 +250,32 @@ class BilheteController extends Controller
 
         return $this->redirect(['index']);
     }
+
+
+    // cancela um bilhete do passageiro, muda o estado para  cancelado
+    public function actionCancelar($id)
+    {
+        $model = $this->findModel($id);
+
+        if (!Yii::$app->user->can('editarBilhetesProprio', ['bilhete' => $model])) {
+            throw new ForbiddenHttpException('Apenas pode cancelar os seus bilhetes!');
+        }
+
+        // só se pode cancelar antes da partida e se estiver reservado ou pago
+        $partida = strtotime($model->voo->hora_partida_prevista);
+        if ($partida <= time() || !in_array($model->estado, [Bilhete::ESTADO_RESERVADO, Bilhete::ESTADO_PAGO])) {
+            Yii::$app->session->setFlash('error', 'Este bilhete já não pode ser cancelado.');
+            return $this->redirect(['view', 'id' => $model->id]);
+        }
+
+        // o estado é definido aqui, updateAttributes serve só para guardar a coluna
+        $model->estado = Bilhete::ESTADO_CANCELADO;
+        $model->updateAttributes(['estado']);
+
+        Yii::$app->session->setFlash('success', 'Bilhete cancelado.');
+        return $this->redirect(['view', 'id' => $model->id]);
+    }
+
 
     /**
      * Finds the Bilhete model based on its primary key value.

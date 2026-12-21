@@ -135,13 +135,12 @@ $this->title = $model->numero;
                 <?php endif ?>
 
                 <?php if ($podeCancelar): ?>
-                    <!-- Cancelar = muda o estado para "cancelado" através da actionUpdate -->
-                    <?= Html::beginForm(['update', 'id' => $model->id], 'post') ?>
-                        <?= Html::hiddenInput('Bilhete[estado]', Bilhete::ESTADO_CANCELADO) ?>
-                        <?= Html::submitButton('<i data-lucide="ban"></i> Cancelar bilhete', [
+                    <!-- Cancelar = muda o estado para "cancelado" através da actionCancelar -->
+                    <?= Html::beginForm(['cancelar', 'id' => $model->id], 'post') ?>
+                    <?= Html::submitButton('<i data-lucide="ban"></i> Cancelar bilhete', [
                             'class' => 'btn btn-danger btn-block',
                             'data-confirm' => 'Tem a certeza que quer cancelar este bilhete?',
-                        ]) ?>
+                    ]) ?>
                     <?= Html::endForm() ?>
                 <?php endif ?>
             </div>
