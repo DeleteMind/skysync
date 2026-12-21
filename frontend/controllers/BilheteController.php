@@ -13,7 +13,6 @@ use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
 use common\models\Bagagem;
-
 use common\models\TipoBagagem;
 
 /**
@@ -98,8 +97,7 @@ class BilheteController extends Controller
         //Como a permissão não consegue ser apenas validada através do role
         //Usa-se a Rule e passa-se o bilhete para verificar se pertence ao user atual
 
-        if (!Yii::$app->user->can('verBilhetesProprio', ['bilhete' => $model]))
-        {
+        if (!Yii::$app->user->can('verBilhetesProprio', ['bilhete' => $model])) {
             throw new \yii\web\ForbiddenHttpException('Apenas pode ver os seus bilhetes!');
         }
 
@@ -163,17 +161,23 @@ class BilheteController extends Controller
             throw new ForbiddenHttpException('A sua conta não tem um perfil de passageiro.');
         }
 
-        // Voo escolhido (404 se não existir)
+        // voo escolhido (404 se não existir)
         $voo = Voo::findOne($voo_id);
         if ($voo === null) {
             throw new NotFoundHttpException('O voo pedido não existe.');
+        }
+
+
+        // o voo tem de estar à venda, agendado/atrasado, ainda não partiu e com lugares livres
+        if (!$voo->VooParaVenda()) {
+            Yii::$app->session->setFlash('error', 'Este voo não está disponível para venda.');
+            return $this->redirect(['voo/view', 'id' => $voo->id]);
         }
 
         // Cria um novo bilhete
         $model = new Bilhete();
 
         if ($this->request->isPost && $model->load($this->request->post())) {
-
             // Definidos através das informações e redirecionamento o utilizador não insere estas informações
             $model->voo_id        = $voo->id;
             $model->passageiro_id = $passageiro->id;
@@ -214,7 +218,6 @@ class BilheteController extends Controller
 
                 $transaction->commit();
                 return $this->redirect(['view', 'id' => $model->id]);
-
             } catch (\Throwable $e) {
                 $transaction->rollBack();
                 Yii::$app->session->setFlash('error', 'Não foi possível concluir a compra. Tente novamente.');
@@ -229,6 +232,8 @@ class BilheteController extends Controller
             'tiposBagagem' => TipoBagagem::find()->orderBy('preco')->all(),
         ]);
     }
+
+
     public function actionDelete($id)
     {
         $model =  $this->findModel($id);
