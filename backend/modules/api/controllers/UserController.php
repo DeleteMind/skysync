@@ -165,7 +165,7 @@ class UserController extends Controller
     }
 
 
-    // DELETE .../api/users/perfil?access-token=...  → botão "Apagar conta"
+    // DELETE .../api/users/apagar?access-token=...  → botão "Apagar conta"
     public function actionApagar()
     {
         $passageiro = Passageiro::findOne(['user_id' => $this->user->id]);

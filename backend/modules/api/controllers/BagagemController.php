@@ -10,12 +10,15 @@ use common\models\TipoBagagem;
 use common\models\Voo;
 use yii\rest\ActiveController;
 
+// Todas as actions deste controller precisam de token
+// Um passageiro apenas consegue ver as bagagens associadas aos seus bilhetes
+
 class BagagemController extends ActiveController
 {
 
     public $modelClass = 'common\models\Bagagem';
 
-    // user autenticado (guardado na função authCustom)
+    // fica com o user autenticado, é preenchido no authCustom()
     public $user = null;
 
 
@@ -24,26 +27,27 @@ class BagagemController extends ActiveController
         $behaviors = parent::behaviors();
         $behaviors['authenticator'] = [
             'class' => CustomAuth::className(),
-            'auth' => [$this, 'authCustom'], // 'auth' é o nome da propriedade CustomAuth
+            'auth' => [$this, 'authCustom'],  // 'auth' é a propriedade $auth da CustomAu
         ];
 
-        return $behaviors; // Devolve esta configuração ao Yii
+        return $behaviors;
     }
 
-    // chamada pela CustomAuth (pedidos com ?access-token=...)
+    // chamado pela CustomAuth (pedidos com ?access-token=...)
     public function authCustom($token)
     {
-        // SELECT * FROM user WHERE auth_key = $token AND status = 10
+        // procura o user com esse token (auth_key) e com a conta ativa
         $user_ = \common\models\User::findIdentityByAccessToken($token);
         if ($user_) {
-            $this->user = $user_; // guardar user autenticado
+            $this->user = $user_; // guarda o user para usar no checkAccess()
             return $user_;
         }
+        // token inválido => erro 403
         throw new \yii\web\ForbiddenHttpException('No authentication'); //403
     }
 
-    // das ações automáticas só fica a "view":
-    // GET .../api/bilhetes/{id}?access-token=...  → detalhe de um bilhete
+    // das ações automáticas só fica a view
+    // GET .../api/bagagens/{id}?access-token=... dados de uma bagagem
     public function actions()
     {
         $actions = parent::actions();
@@ -51,8 +55,8 @@ class BagagemController extends ActiveController
         return $actions;
     }
 
-    // só o dono da bagagem pode usar
-    // (chamado sozinho pela "view"
+    // impede que um user mexa nas bagagens de outro
+    // a view chama isto sozinha; nas outras actions é chamado à mão
     public function checkAccess($action, $model = null, $params = [])
     {
         if ($this->user && $model && $model->passageiro->user_id != $this->user->id) {
@@ -62,21 +66,24 @@ class BagagemController extends ActiveController
 
 
     // GET .../api/bilhetes/{id}/bagagens?access-token=... master/detail: o bilhete e as suas malas
-    public function actionBagagens($id)
+    public function actionDetalhe($id)
     {
-        $bagagemmodel = new $this->modelClass();
-        $bagagemEncontrada = $bagagemmodel::findOne($id);
-        if (!$bagagemEncontrada) {
+        $modeloBagagem = new $this->modelClass();
+        $bagagem = $modeloBagagem::find()->where(['bilhete_id' => $id]);
+
+        if (!$bagagem) {
             throw new \yii\web\NotFoundHttpException('Bagagem não existe');
         }
-        $this->checkAccess('obter-bagagem', $bagagemEncontrada);
+        $this->checkAccess('detalhe', $bagagem);
 
         return [
-            'id' => $bagagemEncontrada->id,
-            'bilhete' => $bagagemEncontrada->bilhete->numero,
-            'tipo' => $bagagemEncontrada->tipoBagagem->nome,
-            'peso' => $bagagemEncontrada->peso,
-            'preco' => $bagagemEncontrada->preco,
+
+            'id' => $bagagem->id,
+            'bilhete' => $bagagem->bilhete->numero,
+            'tipo' => $bagagem->tipoBagagem->nome,
+            'peso' => $bagagem->peso,
+            'preco' => $bagagem->preco,
+
         ];
     }
 

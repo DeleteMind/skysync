@@ -79,7 +79,7 @@ return [
                         'POST registo' => 'registo',
                         'GET perfil' => 'perfil',
                         'PUT perfil' => 'perfil',
-                        'DELETE perfil' => 'apagar',
+                        'DELETE apagar' => 'apagar',
                         'POST logout' => 'logout',
                     ],
                 ],
