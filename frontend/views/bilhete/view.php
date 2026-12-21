@@ -125,7 +125,9 @@ $this->title = $model->numero;
 
             <div class="stack" style="--gap: 10px; margin-top: 20px">
                 <?php if ($model->check_in): ?>
-                    <?= Html::a('<i data-lucide="qr-code"></i> Cartão de embarque', ['/checkin/view', 'id' => $model->id], ['class' => 'btn btn-accent btn-block']) ?>
+                    <?= Html::a('<i data-lucide="qr-code"></i> Cartão de embarque',
+                            ['/checkin/view', 'numero' => $model->numero, 'documento' => $model->passageiro->numero_documento],
+                            ['class' => 'btn btn-accent btn-block']) ?>
                 <?php elseif ($podeCancelar): ?>
                     <?= Html::a('<i data-lucide="qr-code"></i> Fazer check-in', [
                         '/checkin/index',
