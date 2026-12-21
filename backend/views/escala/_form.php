@@ -48,12 +48,19 @@ use common\models\Aeroporto;
             ->textInput() ?>
 
 
-    <?= $form->field($model, 'hora_partida')
-            ->input('datetime-local') ?>
-
-
-    <?= $form->field($model, 'hora_chegada')
-            ->input('datetime-local') ?>
+    <!-- HORA DE PARTIDA E CHEGADA -->
+    <div class="row">
+        <div class="col-md-6">
+            <?= $form->field($model, 'hora_partida')->input('datetime-local', [
+                    'value' => $model->hora_partida ? date('Y-m-d\TH:i', strtotime($model->hora_partida)) : null,
+                    'onclick' => 'this.showPicker()', ]) ?> <!-- para clicar em qualquer lado da barra -->
+        </div>
+        <div class="col-md-6">
+            <?= $form->field($model, 'hora_chegada')->input('datetime-local', [
+                    'value' => $model->hora_chegada ? date('Y-m-d\TH:i', strtotime($model->hora_chegada)) : null,
+                    'onclick' => 'this.showPicker()', ]) ?>
+        </div>
+    </div>
 
 
 
