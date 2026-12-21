@@ -136,7 +136,15 @@ class TipoBagagemController extends Controller
             throw new ForbiddenHttpException("Não tem acesso");
         }
 
-        $this->findModel($id)->delete();
+        $model = $this->findModel($id);
+
+        // tipo já usado em alguma mala não se apaga
+        if ($model->getBagagems()->exists()) {
+            Yii::$app->session->setFlash('error', 'Não é possível apagar, este tipo de bagagem já está a ser usado.');
+            return $this->redirect(['index']);
+        }
+
+        $model->delete();
 
         return $this->redirect(['index']);
     }

@@ -9,7 +9,6 @@ use yii\web\Controller;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
-
 use yii\helpers\ArrayHelper;
 use common\models\Aeroporto;
 use common\models\Aviao;
@@ -50,8 +49,8 @@ class VooController extends Controller
         $avioes = ArrayHelper::map(Aviao::find()->orderBy('modelo')->all(), 'id', 'matricula');
 
 
-        if(!Yii::$app->user->can('verVoos')){
-            throw new ForbiddenHttpException("Não tem acesso");
+        if (!Yii::$app->user->can('verVoos')) {
+            throw new ForbiddenHttpException('Não tem acesso');
         }
 
 
@@ -74,8 +73,8 @@ class VooController extends Controller
      */
     public function actionView($id)
     {
-        if(!Yii::$app->user->can('verVoos')){
-            throw new ForbiddenHttpException("Não tem acesso");
+        if (!Yii::$app->user->can('verVoos')) {
+            throw new ForbiddenHttpException('Não tem acesso');
         }
 
         return $this->render('view', [
@@ -91,15 +90,14 @@ class VooController extends Controller
     public function actionCreate()
     {
 
-        if(!Yii::$app->user->can('adicionarVoos')){
-            throw new ForbiddenHttpException("Não tem acesso");
+        if (!Yii::$app->user->can('adicionarVoos')) {
+            throw new ForbiddenHttpException('Não tem acesso');
         }
 
         $model = new Voo();
 
         if ($this->request->isPost) {
             if ($model->load($this->request->post())) {
-
                 // assim ao criar um voo, as horas partida e chegada sao iguais as previstas
                 $model->hora_partida_prevista = $model->hora_partida;
                 $model->hora_chegada_prevista = $model->hora_chegada;
@@ -129,8 +127,8 @@ class VooController extends Controller
      */
     public function actionUpdate($id)
     {
-        if(!Yii::$app->user->can('editarVoos')){
-            throw new ForbiddenHttpException("Não tem acesso");
+        if (!Yii::$app->user->can('editarVoos')) {
+            throw new ForbiddenHttpException('Não tem acesso');
         }
 
         $model = $this->findModel($id);
@@ -153,12 +151,20 @@ class VooController extends Controller
      */
     public function actionDelete($id)
     {
-        if(!Yii::$app->user->can('apagarVoos')){
-            throw new ForbiddenHttpException("Não tem acesso");
+        if (!Yii::$app->user->can('apagarVoos')) {
+            throw new ForbiddenHttpException('Não tem acesso');
         }
 
 
-        $this->findModel($id)->delete();
+        $model = $this->findModel($id);
+
+        // um voo com bilhetes não se apaga
+        if ($model->getBilhetes()->exists()) {
+            Yii::$app->session->setFlash('error', 'Não é possível apagar um voo que já tem bilhetes. Alternativa: altere o estado para cancelado.');
+            return $this->redirect(['index']);
+        }
+
+        $model->delete();
 
         return $this->redirect(['index']);
     }
