@@ -283,6 +283,31 @@ class BilheteController extends ActiveController
         return $bilhete;
     }
 
+    // DELETE .../api/bilhetes/eliminar?access-token=...  → botão "Apagar histórico"
+    // apaga só o histórico: bilhetes cancelados, utilizados ou de voos que já partiram
+    // (os bilhetes ativos de voos futuros NÃO são apagados)
+    public function actionEliminar()
+    {
+        $modelBilhete = $this->modelClass;
+        $bilhetesPassageiro = $modelBilhete::find()->where(['passageiro_id' => $this->user->passageiro->id])->all();
+
+        $apagados = 0;
+        foreach ($bilhetesPassageiro as $bilhete) {
+            $cancelado = $bilhete->estado == $modelBilhete::ESTADO_CANCELADO;
+            $utilizado = $bilhete->estado == $modelBilhete::ESTADO_UTILIZADO;
+            $jaPartiu = strtotime($bilhete->voo->hora_partida_prevista) < time();
+
+            if ($cancelado || $utilizado || $jaPartiu) {
+                // apagar primeiro as malas (chave estrangeira bilhete_id), depois o bilhete
+                Bagagem::deleteAll(['bilhete_id' => $bilhete->id]);
+                $bilhete->delete();
+                $apagados++;
+            }
+        }
+
+        return ['apagados' => $apagados];
+    }
+
     // aplicado apenas no contexto do projeto da uc de sis
     // esta action não é usada: seria o detalhe de um bilhete, mas a app já recebe tudo no bilhetes/meus, não sendo necessária a sua aplicação
     // GET .../api/bilhetes/meu-bilhete?id=11&access-token=...
@@ -331,5 +356,4 @@ class BilheteController extends ActiveController
 
         return $bilheteClassPersonalizada;
     }
-
 }
