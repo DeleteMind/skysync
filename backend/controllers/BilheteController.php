@@ -194,7 +194,10 @@ class BilheteController extends Controller
             $model->data_check_in = date('Y-m-d H:i:s');
         }
 
-        $model->save();
+        // se a validação falhar, bilhete não pago
+        if (!$model->save()) {
+            Yii::$app->session->setFlash('error', 'Só bilhetes pagos podem ter check-in.');
+        }
 
         // Volta para a página de onde veio (mantém os filtros e a página da tabela)
         return $this->redirect(Yii::$app->request->referrer ?: ['index']);

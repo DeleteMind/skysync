@@ -23,7 +23,6 @@ use Yii;
  */
 class Bilhete extends \yii\db\ActiveRecord
 {
-
     /**
      * ENUM field values
      */
@@ -62,7 +61,21 @@ class Bilhete extends \yii\db\ActiveRecord
             [['numero'], 'unique'],
             [['passageiro_id'], 'exist', 'skipOnError' => true, 'targetClass' => Passageiro::class, 'targetAttribute' => ['passageiro_id' => 'id']],
             [['voo_id'], 'exist', 'skipOnError' => true, 'targetClass' => Voo::class, 'targetAttribute' => ['voo_id' => 'id']],
+            // so bilhetes pagos podem ter checkin
+            ['check_in', 'validarCheckIn'],
         ];
+    }
+
+    // só bilhetes pagos, ou já utilizados, podem ter o check-in marcado
+    public function validarCheckIn()
+    {
+        if (
+            $this->check_in == self::CHECKIN_FEITO
+            && $this->estado != self::ESTADO_PAGO
+            && $this->estado != self::ESTADO_UTILIZADO
+        ) {
+            $this->addError('check_in', 'Só bilhetes pagos podem ter check-in.');
+        }
     }
 
     /**
@@ -200,7 +213,7 @@ class Bilhete extends \yii\db\ActiveRecord
         $this->estado = self::ESTADO_UTILIZADO;
     }
 
-    public static function getBilhetesCount() : int
+    public static function getBilhetesCount(): int
     {
         return self::find()->count() ? self::find()->count() : 0;
     }
