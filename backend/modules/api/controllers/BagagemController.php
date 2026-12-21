@@ -218,7 +218,7 @@ class BagagemController extends ActiveController
         }
 
         // soma a diferença ao total do bilhete
-        $bilhete->preco_total += $diferencaPreco;
+        $bilhete->preco_base += $diferencaPreco;
         $bilhete->save();
 
         return $bagagem;
