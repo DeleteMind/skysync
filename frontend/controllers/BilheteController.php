@@ -217,13 +217,7 @@ class BilheteController extends Controller
 
             } catch (\Throwable $e) {
                 $transaction->rollBack();
-
-                // TEMPORÁRIO: mostra a causa real do erro
-                $detalhe = $e->getMessage()
-                    . ' | Bilhete: ' . json_encode($model->errors)
-                    . (isset($bagagem) ? ' | Bagagem: ' . json_encode($bagagem->errors) : '');
-
-                Yii::$app->session->setFlash('error', 'Não foi possível concluir a compra: ' . $detalhe);
+                Yii::$app->session->setFlash('error', 'Não foi possível concluir a compra. Tente novamente.');
             }
         } else {
             $model->loadDefaultValues();
