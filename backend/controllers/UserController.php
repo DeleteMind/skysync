@@ -42,8 +42,8 @@ class UserController extends Controller
     public function actionIndex()
     {
 
-        if(!Yii::$app->user->can('verUtilizadores')){
-            throw new ForbiddenHttpException("Não tem acesso");
+        if (!Yii::$app->user->can('verUtilizadores')) {
+            throw new ForbiddenHttpException('Não tem acesso');
         }
 
             $searchModel = new UserSearch();
@@ -63,8 +63,8 @@ class UserController extends Controller
      */
     public function actionView($id)
     {
-        if(!Yii::$app->user->can('verUtilizadores')){
-            throw new ForbiddenHttpException("Não tem acesso");
+        if (!Yii::$app->user->can('verUtilizadores')) {
+            throw new ForbiddenHttpException('Não tem acesso');
         }
 
         return $this->render('view', [
@@ -104,7 +104,6 @@ class UserController extends Controller
      */
     public function actionUpdate($id)
     {
-
         if(!Yii::$app->user->can('editarUtilizadores')){
             throw new ForbiddenHttpException("Não tem acesso");
         }
@@ -113,20 +112,23 @@ class UserController extends Controller
 
         if ($this->request->isPost && $model->load($this->request->post()) && $model->save()) {
 
-
             // atualizar o cargo (vem da dropdown "role" do _form)
             if($model->id != Yii::$app->user->id){
 
                 $auth = Yii::$app->authManager;
-                $auth->revokeAll($model->id); // apaga todos os cargos do id escolhido
-                $auth->assign($auth->getRole($this->request->post('role')), $model->id);  // guarda o novo cargo
+                $role = $auth->getRole($this->request->post('role'));
+
+                // Só troca o cargo se o cargo enviado existir
+                if ($role != null) {
+                    $auth->revokeAll($model->id); // apaga todos os cargos do id escolhido
+                    $auth->assign($role, $model->id); // guarda o novo cargo
+                }
             }
-            else {  // perguntar à stora como imprimir o erro
+            else {
                 Yii::$app->session->setFlash('error', 'Não é possível alterar o seu próprio cargo');
             }
 
-
-           return $this->redirect(['index', 'id' => $model->id]); // no fim da alteracao envia para o index
+            return $this->redirect(['index', 'id' => $model->id]); // no fim da alteracao envia para o index
         }
 
         return $this->render('update', [
@@ -144,11 +146,17 @@ class UserController extends Controller
     public function actionDelete($id)
     {
 
-        if(!Yii::$app->user->can('apagarUtilizadores')){
-            throw new ForbiddenHttpException("Não tem acesso");
+        if (!Yii::$app->user->can('apagarUtilizadores')) {
+            throw new ForbiddenHttpException('Não tem acesso');
         }
 
         $user = $this->findModel($id);
+
+        // nao deixa o admin desativar a própria conta, assim fica sem acesso ao backend
+        if ($user->id == Yii::$app->user->id) {
+            Yii::$app->session->setFlash('error', 'Não pode desativar a sua própria conta.');
+            return $this->redirect(['index']);
+        }
 
         // metodo no common/Model do User
         $user->delete();
