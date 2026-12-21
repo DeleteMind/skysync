@@ -4,20 +4,25 @@ namespace backend\modules\api\controllers;
 
 use yii\rest\ActiveController;
 
-// Público (sem token) e só de leitura: tipos de bagagem do ecrã de compra
+// controller público (não pede token) e só de leitura
+// serve para mostrar os tipos de bagagem no ecrã de compra do bilhete
 class TipoBagagemController extends ActiveController
 {
     public $modelClass = 'common\models\TipoBagagem';
 
-    // das ações automáticas ficam:
-    // GET .../api/tipo-bagagems       → lista dos tipos de bagagem
-    // GET .../api/tipo-bagagems/{id}  → um tipo de bagagem
+    // das actions automáticas só ficam as de leitura:
+
+    // GET .../api/tipo-bagagems => lista de todos os tipos de bagagem
+    // usado na aplicação android: getTiposBagagemAPI() no Singleton, chamado na CompraActivity
+
+    // GET .../api/tipo-bagagems/{id} => dados de um tipo de bagagem
+    // apenas para o projeto da uc de sis: a app já recebe todos os tipos na lista
     public function actions()
     {
-        // vai buscar a lista de ações automáticas
+        // vai buscar as actions que o ActiveController cria sozinho
         $actions = parent::actions();
 
-        // desativa as ações de criar, alterar e apagar
+        // tira as de criar, alterar e apagar, assim ninguém mexe nos tipos pela api
         unset($actions['create'], $actions['update'], $actions['delete']);
 
         return $actions;

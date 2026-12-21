@@ -7,70 +7,79 @@ use yii\rest\Controller;
 use common\models\User;
 use common\models\Passageiro;
 
+// controller das contas: login, registo, perfil, apagar conta e logout
+// estende o Controller (e não o ActiveController), por isso não tem actions automáticas
 class UserController extends Controller
 {
-    // user autenticado (guardado na função authCustom)
+    // fica com o user autenticado, é preenchido no authCustom()
     public $user = null;
 
-    // Este metodo é chamado pelo Yii antes de qualquer ação; é aqui que dizemos os "filtros"
-    // que o pedido tem de passar primeiro, como a autenticação
+    // o yii lê isto antes de cada action: aqui liga-se a autenticação por token
     public function behaviors()
     {
-        // vai buscar os behaviors que o yii\rest\Controller já traz (por exemplo, transformar a resposta em JSON)
-        // assim acrescentamos os nossos sem perder esses
+        // vai buscar os behaviors que o Controller já traz (ex: devolver as respostas em json)
+        // assim junta-se a autenticação sem perder esses
         $behaviors = parent::behaviors();
 
-        // perfil, apagar, logout: ?access-token=...
-        // registo e login não pedem token
+        // o perfil, o apagar e o logout pedem ?access-token=...
+        // o registo e o login não pedem, porque o user ainda não tem token
         $behaviors['authenticator'] = [
             'class' => CustomAuth::className(),
             'except' => ['registo', 'login'],
-            'auth' => [$this, 'authCustom'],   // 'auth' é o nome da propriedade da CustomAuth
+            'auth' => [$this, 'authCustom'],   // 'auth' é a propriedade $auth da CustomAuth
         ];
 
         return $behaviors;
     }
 
-    // chamada pela CustomAuth (pedidos com ?access-token=...)
+    // chamado pela CustomAuth com o token que veio no url
     public function authCustom($token)
     {
+        // procura o user com esse token (auth_key) e com a conta ativa
         $user_ = User::findIdentityByAccessToken($token);
         if ($user_) {
-            $this->user = $user_; // guardar user autenticado
+            $this->user = $user_; // guarda o user para usar nas actions
             return $user_;
         }
-        throw new \yii\web\ForbiddenHttpException('No authentication'); //403
+        // token inválido => erro 403
+        throw new \yii\web\ForbiddenHttpException('No authentication');
     }
 
 
-    // POST .../api/users/login   (sem token)  → ecrã Login
+    // POST .../api/users/login (sem token)
     // body: { "username": "...", "password": "..." }
+    // usado na aplicação android: loginAPI() no Singleton, chamado na LoginActivity
     public function actionLogin()
     {
+        // lê o username e a password do body; se não vierem ficam vazios
         $username = \Yii::$app->request->post('username', '');
         $password = \Yii::$app->request->post('password', '');
 
+        // o user tem de existir e a password tem de bater certo com a hash guardada
         $user = User::findByUsername($username);
         if ($user && $user->validatePassword($password)) {
+            // devolve o token (auth_key) que a app guarda e envia nos outros pedidos
             return [
                 'success' => true,
                 'token' => $user->auth_key,
                 'username' => $user->username,
             ];
         }
+        // login errado: a app lê o "success" no parserJsonLogin() e mostra o erro
         return ['success' => false];
     }
 
 
-    // POST .../api/users/registo   (sem token)  → ecrã "Criar conta"
+    // POST .../api/users/registo (sem token)
     // body: { "username": "...", "email": "...", "password": "...",
     //         "nome": "...", "tipo_documento": "...", "numero_documento": "...",
     //         "nacionalidade": "...", "contacto": "..." }
+    // usado na aplicação android: registoAPI() no Singleton, chamado na RegistoActivity
     public function actionRegisto()
     {
         $request = \Yii::$app->request;
 
-        // username e email não podem repetir
+        // o username e o email não se podem repetir
         if (User::findOne(['username' => $request->post('username')])) {
             \Yii::$app->response->statusCode = 422;
             return ['username' => ['Este username já está registado.']];
@@ -80,12 +89,12 @@ class UserController extends Controller
             return ['email' => ['Este email já está registado.']];
         }
 
-        // 1. criar o user
+        // cria o user (dados da conta)
         $usermodel = new User();
         $usermodel->username = $request->post('username');
         $usermodel->email = $request->post('email');
-        $usermodel->setPassword($request->post('password', ''));
-        $usermodel->generateAuthKey(); // gera a auth_key (o token) do novo utilizador
+        $usermodel->setPassword($request->post('password', '')); // guarda a hash, não a password
+        $usermodel->generateAuthKey(); // gera a auth_key (o token) do novo user
         $usermodel->status = User::STATUS_ACTIVE;
 
         if (!$usermodel->save()) {
@@ -93,7 +102,7 @@ class UserController extends Controller
             return $usermodel->getErrors();
         }
 
-        // 2. criar o passageiro ligado ao user
+        // cria o passageiro ligado ao user (dados pessoais)
         $passageiro = new Passageiro();
         $passageiro->user_id = $usermodel->id;
         $passageiro->nome = $request->post('nome');
@@ -102,14 +111,15 @@ class UserController extends Controller
         $passageiro->nacionalidade = $request->post('nacionalidade');
         $passageiro->contacto = $request->post('contacto');
 
-        // se o passageiro tiver erros, apaga MESMO o user criado (não é soft delete) e devolve os erros
+        // se o passageiro tiver erros, apaga mesmo o user criado (não é soft delete)
+        // assim não fica um user sem passageiro na base de dados
         if (!$passageiro->save()) {
             User::deleteAll(['id' => $usermodel->id]);
             \Yii::$app->response->statusCode = 422;
             return $passageiro->getErrors();
         }
 
-        // 3. cargo passageiro (RBAC)
+        // dá ao novo user o role "passageiro" (rbac)
         $auth = \Yii::$app->authManager;
         $auth->assign($auth->getRole('passageiro'), $usermodel->id);
 
@@ -121,24 +131,30 @@ class UserController extends Controller
     }
 
 
-    // GET .../api/users/perfil?access-token=...  → ver o perfil
-    // PUT .../api/users/perfil?access-token=...  → alterar o perfil (só os campos enviados)
+    // a mesma action trata dos dois pedidos:
+    // GET .../api/users/perfil?access-token=... => ver o perfil
+    // usado na aplicação android: getPerfilAPI() no Singleton, chamado no PerfilFragment
+    // PUT .../api/users/perfil?access-token=... => alterar o perfil (só muda os campos enviados)
+    // usado na aplicação android: editarPerfilAPI() no Singleton, chamado no botão "guardar" do PerfilFragment
     // body do PUT (todos opcionais): { "nome": "...", "tipo_documento": "...", "numero_documento": "...",
     //                                  "nacionalidade": "...", "contacto": "...", "email": "..." }
     public function actionPerfil()
     {
+        // passageiro ligado ao user autenticado
         $passageiro = Passageiro::findOne(['user_id' => $this->user->id]);
 
         $request = \Yii::$app->request;
 
+        // só altera os dados se o pedido for PUT; no GET passa logo para o return
         if ($request->isPut) {
+            // o 2º parâmetro do post() é o valor atual: se o campo não vier no body, fica igual
             $passageiro->nome = $request->post('nome', $passageiro->nome);
             $passageiro->tipo_documento = $request->post('tipo_documento', $passageiro->tipo_documento);
             $passageiro->numero_documento = $request->post('numero_documento', $passageiro->numero_documento);
             $passageiro->nacionalidade = $request->post('nacionalidade', $passageiro->nacionalidade);
             $passageiro->contacto = $request->post('contacto', $passageiro->contacto);
 
-            // o email novo não pode ser de outro user
+            // o email novo não pode pertencer a outro user
             $email = $request->post('email');
             $outro = User::findOne(['email' => $email]);
             if ($email && $outro && $outro->id != $this->user->id) {
@@ -146,17 +162,19 @@ class UserController extends Controller
                 return ['email' => ['Este email já está registado.']];
             }
 
-            // 1.º o passageiro; só se gravar é que muda o email
+            // primeiro grava o passageiro; o email só muda se o passageiro gravar bem
             if (!$passageiro->save()) {
                 \Yii::$app->response->statusCode = 422;
                 return $passageiro->getErrors();
             }
+            // o email fica na tabela user, não no passageiro
             if ($email) {
                 $this->user->email = $email;
                 $this->user->save();
             }
         }
 
+        // a app lê o email aqui fora e os outros dados dentro do "passageiro" (parserJsonPerfil())
         return [
             'username' => $this->user->username,
             'email' => $this->user->email,
@@ -165,12 +183,13 @@ class UserController extends Controller
     }
 
 
-    // DELETE .../api/users/apagar?access-token=...  → botão "Apagar conta"
+    // DELETE .../api/users/apagar?access-token=...
+    // usado na aplicação android: apagarPerfilAPI() no Singleton, chamado no botão "apagar conta" do PerfilFragment
     public function actionApagar()
     {
         $passageiro = Passageiro::findOne(['user_id' => $this->user->id]);
 
-        // cancelar os bilhetes ativos de voos que ainda não partiram
+        // cancela os bilhetes ativos (reservados ou pagos) de voos que ainda não partiram
         $cancelados = 0;
         foreach ($passageiro->bilhetes as $bilhete) {
             $ativo = $bilhete->estado == $bilhete::ESTADO_RESERVADO || $bilhete->estado == $bilhete::ESTADO_PAGO;
@@ -183,7 +202,8 @@ class UserController extends Controller
             }
         }
 
-        // soft delete: a conta fica com status apagado (o token deixa de funcionar)
+        // soft delete: o user não é apagado da base de dados, só muda o status
+        // o findIdentityByAccessToken() só aceita contas ativas, por isso o token deixa de funcionar
         $this->user->status = User::STATUS_DELETED;
         $this->user->save();
 
@@ -191,7 +211,8 @@ class UserController extends Controller
     }
 
 
-    // POST .../api/users/logout?access-token=...   (sem body)  → botão "Terminar sessão"
+    // POST .../api/users/logout?access-token=... (sem body)
+    // gera um token novo, assim o token antigo deixa de funcionar
     public function actionLogout()
     {
         $this->user->generateAuthKey(); // token novo

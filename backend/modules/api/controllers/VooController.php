@@ -4,23 +4,27 @@ namespace backend\modules\api\controllers;
 
 use yii\rest\ActiveController;
 
-// Público (sem token): os voos são informação pública
+// controller público (não pede token): os voos são informação pública
 class VooController extends ActiveController
 {
     public $modelClass = 'common\models\Voo';
 
-    // das ações automáticas ficam:
-    // GET .../api/voos       → lista de voos
-    // GET .../api/voos/{id}  → detalhe de um voo
+    // das actions automáticas só ficam as de leitura:
+    // GET .../api/voos => lista de voos
+    // GET .../api/voos/{id} => dados de um voo
+    // apenas para o projeto da uc de sis: a app usa o voos/pesquisar
     public function actions()
     {
         $actions = parent::actions();
+        // tira as de criar, alterar e apagar, assim ninguém mexe nos voos pela api
         unset($actions['create'], $actions['update'], $actions['delete']);
         return $actions;
     }
 
 
-    // GET .../api/voos/{id}/escalas  → master/detail: o voo e as suas escalas
+    // GET .../api/voos/{id}/escalas
+    // master/detail: devolve as escalas de um voo
+    // apenas para o projeto da uc de sis: na app as escalas já vêm dentro do voos/pesquisar
     public function actionEscalas($id)
     {
         $voomodel = new $this->modelClass;
@@ -29,6 +33,7 @@ class VooController extends ActiveController
             throw new \yii\web\NotFoundHttpException("O voo com id $id não existe.");
         }
 
+        // em vez do aeroporto_id, envia o nome e o código do aeroporto da escala
         $escalas = [];
         foreach ($ret->escalas as $escala) {
             $escalas[] = [
@@ -43,13 +48,16 @@ class VooController extends ActiveController
     }
 
 
-    // GET .../api/voos/pesquisar?origem=1&destino=2&dataPartida=2026-12-20  -> ecrã Pesquisa
-    // (os 3 parâmetros são opcionais; os mesmos dados passam para o Detalhe do voo pelo Intent)
+    // GET .../api/voos/pesquisar?origem=1&destino=2&dataPartida=2026-12-20
+    // os 3 parâmetros são opcionais: sem nenhum devolve todos os voos à venda
+    // usado na aplicação android: pesquisarVoosAPI() no Singleton, chamado no PesquisaVooFragment e no PartidasChegadasFragment
     public function actionPesquisar($origem = null, $destino = null, $dataPartida = null)
     {
         $voomodel = new $this->modelClass;
         $voos = $voomodel::find()
+            // o filterWhere ignora os filtros que vêm a null, por isso os parâmetros podem faltar
             ->filterWhere(['aeroporto_origem_id' => $origem, 'aeroporto_destino_id' => $destino])
+            // DATE() fica só com o dia da hora de partida, para comparar com a data escolhida
             ->andFilterWhere(['DATE(hora_partida_prevista)' => $dataPartida])
             // só voos à venda: agendados ou atrasados e que ainda não partiram
             ->andWhere(['estado' => [$voomodel::ESTADO_AGENDADO, $voomodel::ESTADO_ATRASADO]])
@@ -59,17 +67,19 @@ class VooController extends ActiveController
 
         $resultado = [];
         foreach ($voos as $voo) {
+            // escalas do voo por ordem (1ª, 2ª...); um voo direto fica com a lista vazia
             $escalas = [];
-                foreach ($voo->getEscalas()->orderBy('ordem')->all() as $escala) {
-                    $escalas[] = [
-                        'id' => $escala->id,
-                        'ordem' => $escala->ordem,
-                        'aeroporto' => $escala->aeroporto->codigo_iata,
-                        'hora_chegada' => $escala->hora_chegada,
-                        'hora_partida' => $escala->hora_partida,
-                    ];
+            foreach ($voo->getEscalas()->orderBy('ordem')->all() as $escala) {
+                $escalas[] = [
+                    'id' => $escala->id,
+                    'ordem' => $escala->ordem,
+                    'aeroporto' => $escala->aeroporto->codigo_iata,
+                    'hora_chegada' => $escala->hora_chegada,
+                    'hora_partida' => $escala->hora_partida,
+                ];
             }
 
+            // os nomes das chaves têm de ser iguais aos que o parserJsonVoos() lê
             $resultado[] = [
                 'id' => $voo->id,
                 'numero' => $voo->numero,
@@ -91,7 +101,9 @@ class VooController extends ActiveController
     }
 
 
-    // GET .../api/voos/partidas  → separador "Partidas": voos que partem hoje (todos os aeroportos)
+    // GET .../api/voos/partidas
+    // devolve os voos que partem hoje (de todos os aeroportos)
+    // apenas para o projeto da uc de sis: na app o ecrã partidas e chegadas usa o voos/pesquisar
     public function actionPartidas()
     {
         $voomodel = new $this->modelClass;
@@ -103,19 +115,21 @@ class VooController extends ActiveController
         $resultado = [];
         foreach ($voos as $voo) {
             $resultado[] = [
-                'hora' => date('H:i', strtotime($voo->hora_partida_prevista)),   // ex.: 09:55
-                'origem' => $voo->aeroportoOrigem->nome,                          // ex.: Lisboa
-                'destino' => $voo->aeroportoDestino->nome,                        // ex.: Porto
-                'numero' => $voo->numero,                                         // ex.: TP1944
-                'porta' => $voo->porta_embarque,                                  // ex.: A04
-                'estado' => $voo->estado,                                         // ex.: embarque
+                'hora' => date('H:i', strtotime($voo->hora_partida_prevista)),   // ex: 09:55
+                'origem' => $voo->aeroportoOrigem->nome,                          // ex: lisboa
+                'destino' => $voo->aeroportoDestino->nome,                        // ex: porto
+                'numero' => $voo->numero,                                         // ex: TP1944
+                'porta' => $voo->porta_embarque,                                  // ex: A04
+                'estado' => $voo->estado,                                         // ex: embarque
             ];
         }
         return $resultado;
     }
 
 
-    // GET .../api/voos/chegadas  → separador "Chegadas": voos que chegam hoje (todos os aeroportos)
+    // GET .../api/voos/chegadas
+    // devolve os voos que chegam hoje (a todos os aeroportos)
+    // apenas para o projeto da uc de sis: na app o ecrã partidas e chegadas usa o voos/pesquisar
     public function actionChegadas()
     {
         $voomodel = new $this->modelClass;
@@ -124,6 +138,7 @@ class VooController extends ActiveController
             ->orderBy('hora_chegada_prevista')
             ->all();
 
+        // igual às partidas, mas com a hora de chegada
         $resultado = [];
         foreach ($voos as $voo) {
             $resultado[] = [

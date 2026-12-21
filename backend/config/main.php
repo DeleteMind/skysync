@@ -15,7 +15,6 @@ return [
     'modules' => [
 
         //Registar o module da API
-
          'api' => [ 'class' => 'backend\modules\api\ModuleAPI', ],
     ],
     'components' => [
@@ -34,7 +33,6 @@ return [
             'identityCookie' => ['name' => '_identity-backend', 'httpOnly' => true],
         ],
         'session' => [
-            // this is the name of the session cookie used for login on the backend
             'name' => 'advanced-backend',
         ],
         'log' => [
@@ -49,81 +47,85 @@ return [
         'errorHandler' => [
             'errorAction' => 'site/error',
         ],
-         // Para deixar os url bonitos
         'urlManager' => [
             'enablePrettyUrl' => true,
             'showScriptName' => false,
             'rules' => [
 
-                //Registar as rotas dos controladores (modules/api/controllers/...)
+                // tipo de bagagem (público, só leitura)
                 [
                     'class' => 'yii\rest\UrlRule',
                     'controller' => ['api/tipo-bagagem'],
                     'pluralize' => true,
-                    //tendo o true dá para fazer as chamadas tanto com o plural como o inverso
+                    // GET tipo-bagagems      => index (usado na app)
+                    // GET tipo-bagagems/{id} => view  (só api)
+                    // POST, PUT e DELETE dão 404: as actions foram tiradas no actions() do controller
                 ],
-                // AEROPORTO (público, só a lista para a pesquisa)
+
+                // aeroporto (público, só a lista para a pesquisa)
                 [
                     'class' => 'yii\rest\UrlRule',
                     'controller' => 'api/aeroporto',
                     'pluralize' => true,
-                    'only' => ['index'],
+                    'only' => ['index'],   // GET aeroportos => actionIndex (usado na app)
                 ],
-                // User
+
+                // user
                 [
                     'class' => 'yii\rest\UrlRule',
                     'controller' => 'api/user',
                     'pluralize' => true,
                     'extraPatterns' => [
-                        'POST login' => 'login',
-                        'POST registo' => 'registo',
-                        'GET perfil' => 'perfil',
-                        'PUT perfil' => 'perfil',
-                        'DELETE apagar' => 'apagar',
-                        'POST logout' => 'logout',
+                        'POST login' => 'login',          // actionLogin   (usado na app)
+                        'POST registo' => 'registo',      // actionRegisto (usado na app)
+                        'GET perfil' => 'perfil',         // actionPerfil  (usado na app)
+                        'PUT perfil' => 'perfil',         // actionPerfil  (usado na app)
+                        'DELETE apagar' => 'apagar',      // actionApagar  (usado na app)
+                        'POST logout' => 'logout',        // actionLogout  (usado na app)
                     ],
                 ],
 
-                // BILHETE
+                // bilhete
                 [
                     'class' => 'yii\rest\UrlRule',
                     'controller' => 'api/bilhete',
                     'pluralize' => true,
                     'extraPatterns' => [
-                        'GET meus' => 'meus',                  // 'meus' é 'actionMeus'
-                        //'GET meu-bilhete/{id}' => 'meu-bilhete',    // 'meus' é 'actionMeus'
-                        'POST comprar' => 'comprar',           // 'comprar' é 'actionComprar'
-                        'PUT {id}/checkin' => 'checkin',       // 'checkin' é 'actionCheckin'
-                        'PUT {id}/cancelar' => 'cancelar',     // 'cancelar' é 'actionCancelar'
-                        'GET {id}/bagagens' => 'bagagens',     // 'bagagens' é 'actionBagagens'
-                        'DELETE {id}' => 'delete',             // 'bagagens' é 'actionBagagens'
+                        'GET meus' => 'meus',                  // actionMeus       (usado na app)
+                        'GET meu-bilhete' => 'meu-bilhete',    // actionMeuBilhete (só api, usa ?id=)
+                        'POST comprar' => 'comprar',           // actionComprar    (usado na app)
+                        'PUT {id}/checkin' => 'checkin',       // actionCheckin    (usado na app)
+                        'PUT {id}/cancelar' => 'cancelar',     // actionCancelar   (usado na app)
+                        'GET {id}/bagagens' => 'bagagens',     // actionBagagens   (só api)
+                        'DELETE eliminar' => 'eliminar',       // actionEliminar   (usado na app)
+                        'DELETE {id}' => 'delete',             // actionDelete     (só api)
                     ],
                 ],
 
-                // VOO
+                // voo (público)
                 [
                     'class' => 'yii\rest\UrlRule',
                     'controller' => 'api/voo',
                     'pluralize' => true,
                     'extraPatterns' => [
-                        'GET {id}/escalas' => 'escalas',               // 'escalas' é 'actionEscalas'
-                        'GET pesquisar' => 'pesquisar',                // 'pesquisar' é 'actionPesquisar'
-                        'GET partidas' => 'partidas',      // 'partidas' é 'actionPartidas'
-                        'GET chegadas' => 'chegadas',      // 'chegadas' é 'actionChegadas'
+                        'GET {id}/escalas' => 'escalas',       // actionEscalas   (só api)
+                        'GET pesquisar' => 'pesquisar',        // actionPesquisar (usado na app)
+                        'GET partidas' => 'partidas',          // actionPartidas  (só api)
+                        'GET chegadas' => 'chegadas',          // actionChegadas  (só api)
                     ],
                 ],
 
-                // BAGAGEM
-                [ 'class' => 'yii\rest\UrlRule',
+                // bagagem (só para a api, a app não usa)
+                [
+                    'class' => 'yii\rest\UrlRule',
                     'controller' => 'api/bagagem',
                     'pluralize' => true,
                     'extraPatterns' => [
-                        'GET {id}' => 'bagagens',       // GET    bagagens/5  -> actionBagagens
-                        'POST' => 'adicionar',          // POST   bagagens   -> actionAdicionar
-                        'PUT {id}' => 'alterar',
-                        'DELETE {id}' => 'apagar',
+                        'GET {id}' => 'bagagens',       // GET    bagagems/5
+                        'POST' => 'adicionar',          // POST   bagagems
+                        'PUT {id}' => 'alterar',        // PUT    bagagems/5
+                        'DELETE {id}' => 'apagar',      // DELETE bagagems/5
                     ],
-
                 ],
             ],
         ],
