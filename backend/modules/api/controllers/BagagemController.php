@@ -3,180 +3,195 @@
 namespace backend\modules\api\controllers;
 
 use backend\modules\api\components\CustomAuth;
-use common\models\Bagagem;
 use common\models\Bilhete;
-use common\models\Passageiro;
 use common\models\TipoBagagem;
-use common\models\Voo;
 use yii\rest\ActiveController;
+
+
+// Este controller foi implementado apenas para cumprir os requisitos do Projeto da UC de SIS
+// Lógica de negócio: um passageiro consegue apenas ver as bagagens dos seus bilhetes, implementada no checkAcess
+
+// Nenhuma action deste controller é usada na app Android, no entanto . . .
+// As malas são criadas no bilhetes/comprar e chegam à app dentro do bilhetes/meus
 
 class BagagemController extends ActiveController
 {
+
     public $modelClass = 'common\models\Bagagem';
 
-    // user autenticado (guardado na função authCustom)
-    public $user = null;
+    // Fica com o user autenticado, é preenchido no validarToken()
+    public $userAutenticado = null;
 
 
     public function behaviors()
     {
         $behaviors = parent::behaviors();
+        // todas as actions deste controller precisam de token
         $behaviors['authenticator'] = [
             'class' => CustomAuth::className(),
-            'auth' => [$this, 'authCustom'], // 'auth' é o nome da propriedade CustomAuth
+            'auth' => [$this, 'authCustom'], // 'auth' é a propriedade $auth da CustomAuth
         ];
 
-        return $behaviors; // Devolve esta configuração ao Yii
+        return $behaviors;
     }
 
-    // chamada pela CustomAuth (pedidos com ?access-token=...)
+    // chamado pela CustomAuth com o token que veio no url
     public function authCustom($token)
     {
-        // SELECT * FROM user WHERE auth_key = $token AND status = 10
+        // procura o user com esse token (auth_key) e com a conta ativa
         $user_ = \common\models\User::findIdentityByAccessToken($token);
         if ($user_) {
-            $this->user = $user_; // guardar user autenticado
+            $this->userAutenticado = $user_; // guarda o user para usar no checkAccess()
             return $user_;
         }
-        throw new \yii\web\ForbiddenHttpException('No authentication'); //403
+        // token inválido => erro 403
+        throw new \yii\web\ForbiddenHttpException('No authentication');
     }
 
-    // das ações automáticas só fica a "view":
-    // GET .../api/bilhetes/{id}?access-token=...  → detalhe de um bilhete
+    // Das actions automáticas só fica a view
+    // GET .../api/bagagems/{id}?access-token=... detalhes de uma bagagem
+
     public function actions()
     {
         $actions = parent::actions();
-        unset($actions['index'], $actions['view'], $actions['create'], $actions['update'], $actions['delete']);
+        unset($actions['index'], $actions['create'], $actions['update'], $actions['delete']);
         return $actions;
     }
 
-    // só o dono da bagagem pode usar
-    // (chamado sozinho pela "view"
+    // Impede que um user mexa nas bagagens de outro
+    // a view chama isto sozinha; nas outras actions é chamado à mão
     public function checkAccess($action, $model = null, $params = [])
     {
-        if ($this->user && $model && $model->bilhete->passageiro->user_id != $this->user->id) {
-            throw new \yii\web\ForbiddenHttpException('Esta bagagem não é seu');
+        if ($this->userAutenticado && $model && $model->bilhete->passageiro->user_id != $this->userAutenticado->id) {
+            throw new \yii\web\ForbiddenHttpException('Esta bagagem não é sua');
         }
     }
 
 
-    // GET .../api/bilhetes/{id}/bagagens?access-token=... master/detail: o bilhete e as suas malas
-    public function actionBagagens($id)
+    // GET .../api/bagagems/{id}/detalhe?access-token=...
+    // devolve os dados de uma bagagem (o $id é o id da bagagem)
+
+    public function actionDetalhe($id)
     {
-        $bagagemmodel = new $this->modelClass();
-        $bagagemEncontrada = $bagagemmodel::findOne($id);
-        if (!$bagagemEncontrada) {
+        $modeloBagagem = new $this->modelClass();
+        $bagagem = $modeloBagagem::findOne($id);
+        if (!$bagagem) {
             throw new \yii\web\NotFoundHttpException('Bagagem não existe');
         }
-        $this->checkAccess('obter-bagagem', $bagagemEncontrada);
 
+        $this->checkAccess('detalhe', $bagagem);
+
+        // em vez dos ids, envia o número do bilhete e o nome do tipo
         return [
-            'id' => $bagagemEncontrada->id,
-            'bilhete' => $bagagemEncontrada->bilhete->numero,
-            'tipo' => $bagagemEncontrada->tipoBagagem->nome,
-            'peso' => $bagagemEncontrada->peso,
-            'preco' => $bagagemEncontrada->preco,
+            'id' => $bagagem->id,
+            'bilhete' => $bagagem->bilhete->numero,
+            'tipo' => $bagagem->tipoBagagem->nome,
+            'peso' => $bagagem->peso,
+            'preco' => $bagagem->preco,
         ];
     }
 
-
-    // POST .../api/bagagem/adicionar?access-token=
+    // POST .../api/bagagems/adicionar?access-token=...
     // body: { "bilhete_id": 3, "tipo_bagagem_id": 2 }
+
     public function actionAdicionar()
     {
-
+        // vai buscar o bilhete e o tipo de bagagem com os ids que a app enviou
         $bilhete = Bilhete::findOne(\Yii::$app->request->post('bilhete_id'));
 
-        // vai buscar o 'tipo_bagagem_id' do pedido da app
-        $tipo_bagagem = TipoBagagem::findOne(\Yii::$app->request->post('tipo_bagagem_id'));
+        $tipoBagagem = TipoBagagem::findOne(\Yii::$app->request->post('tipo_bagagem_id'));
 
         if (!$bilhete) {
-            throw new \yii\web\NotFoundHttpException('Bilhete não existe');
+            throw new \yii\web\NotFoundHttpException("Bilhete não existe");
         }
 
-        if (!$tipo_bagagem) {
-            throw new \yii\web\NotFoundHttpException('Tipo de bagagem não existe');
+        // o bilhete tem de ser do user autenticado
+        if ($bilhete->passageiro->user_id != $this->userAutenticado->id) {
+            throw new \yii\web\ForbiddenHttpException("Este bilhete não é seu");
         }
 
-        $bagagemModel = new $this->modelClass();
-        $bagagemModel->bilhete_id = $bilhete->id;
-
-
-        // verificar se o bilhete pertence ao user autenticado
-        $this->checkAccess('adicionar', $bagagemModel);
-
-        // só os bilhetes pagos e sem check-in
+        // O passageiro só pode adicionar bagagem se o estado do bilhete não for pago ou com check-in feito
         if ($bilhete->estado != $bilhete::ESTADO_PAGO) {
-            throw new \yii\web\ForbiddenHttpException('Este bilhete não permite adicionar bagagens');
+            throw new \yii\web\ForbiddenHttpException("Este bilhete não permite adicionar bagagens");
         }
         if ($bilhete->check_in) {
-            throw new \yii\web\ForbiddenHttpException('Após o check-in, não pode adicionar bagagens');
+            throw new \yii\web\ForbiddenHttpException("Já fez check-in, não pode adicionar bagagens");
         }
 
+        //as informações das bagagens são pré-definidas pelo tipo escolhido
+        $novaBagagem = new $this->modelClass;
+        $novaBagagem->bilhete_id = $bilhete->id;
+        $novaBagagem->tipo_bagagem_id = $tipoBagagem->id;
+        $novaBagagem->peso = $tipoBagagem->peso_maximo;
+        $novaBagagem->preco = $tipoBagagem->preco;
 
-        $bagagemModel->tipo_bagagem_id = $tipo_bagagem->id;
-        $bagagemModel->peso = $tipo_bagagem->peso_maximo;
-        $bagagemModel->preco = $tipo_bagagem->preco;
-
-
-        if (!$bagagemModel->save()) {
+        // se falhar a validação devolve os erros com o código 422
+        if (!$novaBagagem->save()) {
             \Yii::$app->response->statusCode = 422;
-            return $bagagemModel->getErrors();
+            return $novaBagagem->getErrors(); //obtém os erros
         }
 
-        // o preço do bilhete sobe com o preço da mala
-        $bilhete->preco_total = $bilhete->preco_total + $tipo_bagagem->preco;
-        $bilhete->save();
+        // soma o preço da mala ao total do bilhete
+        $bilhete->preco_total = $bilhete->preco_total + $tipoBagagem->preco;
+        $bilhete->save(); // atualiza o preçoTotal do bilhete
 
-        \Yii::$app->response->statusCode = 201;
-        return $bagagemModel;
+        return $novaBagagem;
     }
 
 
-    // DELETE .../api/bagagens/{id}?access-token=...
+    // DELETE .../api/bagagems/{id}?access-token=...
+
     public function actionApagar($id)
     {
-        $bagagemmodel = new $this->modelClass();
-        $bagagemEncontrada = $bagagemmodel::findOne($id);
-        if (!$bagagemEncontrada) {
-            throw new \yii\web\NotFoundHttpException('Bagagem não existe');
+        $modeloBagagem = new $this->modelClass;
+
+        $bagagem = $modeloBagagem::findOne($id);
+
+        //Confirma se a bagagem indicada existe
+        if (!$bagagem) {
+            throw new \yii\web\NotFoundHttpException("Bagagem não existe");
         }
 
-        // a mala tem de ser de um bilhete do user autenticado
-        $this->checkAccess('apagar-bagagem', $bagagemEncontrada);
+        // a bagagem tem de pertencer a um bilhete do user autenticado
+        $this->checkAccess('apagar', $bagagem);
 
-        $bilhete = $bagagemEncontrada->bilhete;
+        // Só se pode retirar a bagagem de bilhetes pagos e sem check-in
+        $bilhete = $bagagem->bilhete;
         if ($bilhete->estado != $bilhete::ESTADO_PAGO) {
-            throw new \yii\web\ForbiddenHttpException('Este bilhete não permite retirar bagagens');
+            throw new \yii\web\ForbiddenHttpException("Este bilhete não permite retirar bagagens");
         }
         if ($bilhete->check_in) {
-            throw new \yii\web\ForbiddenHttpException('Já fez check-in, não pode retirar bagagens');
+            throw new \yii\web\ForbiddenHttpException("Já fez check-in, não pode retirar bagagens");
         }
 
-        // o preço da mala sai do total do bilhete
-        $bilhete->preco_total -= $bagagemEncontrada->preco;
+        // atualiza o preço total do bilhete
+        $bilhete->preco_total -= $bagagem->preco;
         $bilhete->save();
 
-        $bagagemEncontrada->delete();
+        $bagagem->delete();
 
-        return ['mensagem' => 'Bagagem retirada'];
     }
 
 
 
-    // PUT .../api/bagagens/{id}?access-token=...
+    // PUT .../api/bagagems/{id}?access-token=...
+    // body: { "tipo_bagagem_id": 3 }
+
     public function actionAlterar($id)
     {
-        $bagagemmodel = new $this->modelClass();
-        $bagagemEncontrada = $bagagemmodel::findOne($id);
-        if (!$bagagemEncontrada) {
+        $modeloBagagem = new $this->modelClass();
+
+        //Confirma se a bagagem existe
+        $bagagem = $modeloBagagem::findOne($id);
+        if (!$bagagem) {
             throw new \yii\web\NotFoundHttpException('Bagagem não existe');
         }
 
-        // a mala tem de ser de um bilhete do user autenticado
-        $this->checkAccess('alterar', $bagagemEncontrada);
+        // a bagagem precisa de pertencer ao user autenticado
+        $this->checkAccess('alterar', $bagagem);
 
-        $bilhete = $bagagemEncontrada->bilhete;
+        // as mesmas regras do apagar: bilhete pago e sem check-in
+        $bilhete = $bagagem->bilhete;
         if ($bilhete->estado != $bilhete::ESTADO_PAGO) {
             throw new \yii\web\ForbiddenHttpException('Este bilhete não permite alterar bagagens');
         }
@@ -184,28 +199,28 @@ class BagagemController extends ActiveController
             throw new \yii\web\ForbiddenHttpException('Já fez check-in, não pode alterar bagagens');
         }
 
-        // vai buscar o novo 'tipo_bagagem_id' do pedido da app
-        $tipo = \common\models\TipoBagagem::findOne(\Yii::$app->request->post('tipo_bagagem_id'));
-        if (!$tipo) {
+        // vai buscar o novo tipo de bagagem
+        $novoTipo = TipoBagagem::findOne(\Yii::$app->request->post('tipo_bagagem_id'));
+        if (!$novoTipo) {
             throw new \yii\web\NotFoundHttpException('Tipo de bagagem não existe');
         }
 
-        // diferença de preço entre a mala nova e a antiga (pode ser negativa)
-        $diferenca = $tipo->preco - $bagagemEncontrada->preco;
+        // diferença entre o preço novo e o antigo (fica negativa se a mala nova for mais barata)
+        $diferencaPreco = $novoTipo->preco - $bagagem->preco;
 
-        $bagagemEncontrada->tipo_bagagem_id = $tipo->id;
-        $bagagemEncontrada->peso = $tipo->peso_maximo;
-        $bagagemEncontrada->preco = $tipo->preco;
+        $bagagem->tipo_bagagem_id = $novoTipo->id;
+        $bagagem->peso = $novoTipo->peso_maximo;
+        $bagagem->preco = $novoTipo->preco;
 
-        if (!$bagagemEncontrada->save()) {
+        if (!$bagagem->save()) {
             \Yii::$app->response->statusCode = 422;
-            return $bagagemEncontrada->getErrors();
+            return $bagagem->getErrors();
         }
 
-        // o total do bilhete acompanha a mudança de preço
-        $bilhete->preco_total += $diferenca;
+        // soma a diferença ao total do bilhete
+        $bilhete->preco_total += $diferencaPreco;
         $bilhete->save();
 
-        return $bagagemEncontrada;
+        return $bagagem;
     }
 }

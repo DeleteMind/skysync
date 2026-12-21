@@ -5,12 +5,14 @@ namespace backend\modules\api\controllers;
 use common\models\Voo;
 use yii\rest\ActiveController;
 
-// Público (sem token) e só de leitura: listas Origem e Destino da Pesquisa
+// controller público (não pede token) e só de leitura
+// serve para preencher as listas de Origem e Destino da pesquisa de voos
+
 class AeroportoController extends ActiveController
 {
     public $modelClass = 'common\models\Aeroporto';
 
-    // desliga todas as automáticas (o index automático só dava 20 de cada vez)
+    // Retira as actions que o ActiveController cria sozinho
     public function actions()
     {
         $actions = parent::actions();
@@ -18,28 +20,32 @@ class AeroportoController extends ActiveController
         return $actions;
     }
 
-    // GET .../api/aeroportos  → dropdowns Origem e Destino do ecrã Pesquisa
+    // GET .../api/aeroportos
+    // listas Origem e Destino do ecrã de pesquisa (Dropdowns)
     public function actionIndex()
     {
-        // para apresentar apenas o voo que ainda está a venda na app
+        // Apresenta apenas os voos disponíveis, ou seja que ainda estão para compra
+
         $voosDisponiveis = date('Y-m-d H:i:s');
         $estadosVenda = [Voo::ESTADO_AGENDADO, Voo::ESTADO_ATRASADO];
 
         $aeroportomodel = new $this->modelClass;
 
-        // para filtrar os dois na app, assim aparece aeroportos com voos na origem e destino separados
-        // ORIGENS: aeroportos de onde parte algum voo à venda
+        // as origens e os destinos vão em listas separadas para a aplicação Android
+        // assim cada dropdown só mostra aeroportos que têm voos nesse sentido
+
+        // Origens: aeroportos de onde parte pelo menos um voo à venda
         $origens = $aeroportomodel::find()
             ->select(['id', 'nome', 'codigo_iata'])
             ->where(['id' => Voo::find()
                 ->select('aeroporto_origem_id')
                 ->where(['estado' => $estadosVenda])
                 ->andWhere(['>', 'hora_partida_prevista', $voosDisponiveis])])
-            ->andWhere(['not', ['codigo_iata' => null]])
+            ->andWhere(['not', ['codigo_iata' => null]])  // ignora aeroportos sem código IATA
             ->orderBy('nome')
             ->all();
 
-        // DESTINOS: aeroportos onde chega algum voo à venda
+        // Destinos: aeroportos de onde chega pelo menos um voo à venda
         $destinos = $aeroportomodel::find()
             ->select(['id', 'nome', 'codigo_iata'])
             ->where(['id' => Voo::find()
@@ -50,6 +56,7 @@ class AeroportoController extends ActiveController
             ->orderBy('nome')
             ->all();
 
+        // a app lê as duas listas pelos nomes "origens" e "destinos"
         return [
             'origens' => $origens,
             'destinos' => $destinos,

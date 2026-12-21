@@ -20,9 +20,18 @@ use yii\widgets\ActiveForm;
 
     <?= $form->field($model, 'nome')->textInput(['maxlength' => true]) ?>
 
-    <?= $form->field($model, 'peso_maximo')->textInput(['maxlength' => true]) ?>
+    <div class="row">
+        <div class="col-md-6">
+            <?= $form->field($model, 'peso_maximo')->textInput(['maxlength' => true])
+                    ->label("Peso") ?>
+        </div>
+        <div class="col-md-6">
+            <?= $form->field($model, 'preco')->textInput(['maxlength' => true])
+                    ->label("Preço") ?>
+        </div>
+    </div>
 
-    <?= $form->field($model, 'preco')->textInput(['maxlength' => true]) ?>
+
 
     <div class="form-group">
         <?= Html::submitButton('Save', ['class' => 'btn btn-success']) ?>

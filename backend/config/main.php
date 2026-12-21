@@ -79,7 +79,7 @@ return [
                         'POST registo' => 'registo',
                         'GET perfil' => 'perfil',
                         'PUT perfil' => 'perfil',
-                        'DELETE perfil' => 'apagar',
+                        'DELETE apagar' => 'apagar',
                         'POST logout' => 'logout',
                     ],
                 ],
@@ -97,7 +97,6 @@ return [
                         'PUT {id}/cancelar' => 'cancelar',     // 'cancelar' é 'actionCancelar'
                         'GET {id}/bagagens' => 'bagagens',     // 'bagagens' é 'actionBagagens'
                         'DELETE {id}' => 'delete',             // 'bagagens' é 'actionBagagens'
-                        'DELETE eliminar' => 'eliminar',       // 'bagagens' é 'actionBagagens'
                     ],
                 ],
 

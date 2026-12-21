@@ -22,7 +22,7 @@ $this->params['breadcrumbs'][] = $this->title;
         'filterModel' => $searchModel,
         'columns' => [
             //['class' => 'yii\grid\SerialColumn'],
-            
+
             'username',
             //'auth_key',
             //'password_hash',
@@ -48,23 +48,26 @@ $this->params['breadcrumbs'][] = $this->title;
                     'attribute' => 'role_name',
                     'label' => 'Cargos',
                     'format' => 'raw',
-                    'value' => function($model) {
+                    'value' => function ($model) {
                         $roles = Yii::$app->authManager->getRolesByUser($model->id);
 
                     // array de cores para cada role
-                    $cores = [
+                        $cores = [
                             'admin' => 'badge badge-danger',      // vermelho
                             'gestor' => 'badge badge-primary',    // azul
                             'passageiro' => 'badge badge-secondary',   // cinzento
-                    ];
+                        ];
 
-                    $badges = array_map(function($role) use ($cores) {
-                        return Html::tag('span', ucfirst($role->name),
+                        $badges = array_map(function ($role) use ($cores) {
+                            return Html::tag(
+                                'span',
+                                ucfirst($role->name),
                                 [
                                         'class' => $cores[$role->name]
-                                ]);
-                    }, $roles);
-                    return implode(' ', $badges);
+                                ]
+                            );
+                        }, $roles);
+                        return implode(' ', $badges);
                     },
                     'filter' => ['admin' => 'Admin', 'gestor' => 'Gestor', 'passageiro' => 'Passageiro'],
                     'filterInputOptions' => ['class' => 'form-control', 'prompt' => 'Todos'],
@@ -76,7 +79,7 @@ $this->params['breadcrumbs'][] = $this->title;
                 'class' => ActionColumn::className(),
                 'urlCreator' => function ($action, User $model, $key, $index, $column) {
                     return Url::toRoute([$action, 'id' => $model->id]);
-                 }
+                }
             ],
         ],
     ]); ?>

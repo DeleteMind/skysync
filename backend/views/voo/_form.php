@@ -39,13 +39,25 @@ use common\models\Aeroporto;
     ]) ?>
 
 
-    <!-- NUMERO DO VOO -->
-    <?php if (!$model->isNewRecord): ?>
-        <?= $form->field($model, 'numero')->textInput(['maxlength' => true, 'readonly' => true]) ?>
-    <?php endif; ?>
+    <!-- NUMERO DO VOO/aviao e ESTADO-->
 
-    <?= $form->field($model, 'aviao_id')->dropDownList($avioes, ['prompt' => 'Escolha o avião'])
-            ->label('Avião') ?>
+    <div class="row">
+        <div class="col-md-6">
+            <?php if (!$model->isNewRecord): ?>
+                <?= $form->field($model, 'numero')->textInput(['maxlength' => true, 'readonly' => true]) ?>
+            <?php endif; ?>
+
+            <?= $form->field($model, 'aviao_id')->dropDownList($avioes, ['prompt' => 'Escolha o avião'])
+                    ->label('Avião') ?>
+        </div>
+        <div class="col-md-6">
+            <?= $form->field($model, 'estado')->dropDownList([
+                    'agendado' => 'Agendado', 'embarque' => 'Embarque', 'partiu' => 'Partiu',
+                    'aterrou' => 'Aterrou', 'atrasado' => 'Atrasado', 'cancelado' => 'Cancelado',
+            ]) ?>
+        </div>
+    </div>
+
 
 
     <!-- AEROPORTO ORIGEM E DESTINO -->
@@ -94,18 +106,17 @@ use common\models\Aeroporto;
     <?php endif; ?>
 
 
-    <!-- PREÇO -->
-    <?= $form->field($model, 'preco_base')->textInput(['maxlength' => true])
-            ->label('Preço') ?>
+    <!-- PREÇO e PORTA DE EMBARQUE -->
 
-    <?= $form->field($model, 'estado')->dropDownList([
-            'agendado' => 'Agendado', 'embarque' => 'Embarque', 'partiu' => 'Partiu',
-            'aterrou' => 'Aterrou', 'atrasado' => 'Atrasado', 'cancelado' => 'Cancelado',
-    ]) ?>
-
-
-    <!-- PORTA DE EMBARQUE -->
-    <?= $form->field($model, 'porta_embarque')->textInput(['maxlength' => true])->label('Porta de Embarque') ?>
+    <div class="row">
+        <div class="col-md-6">
+            <?= $form->field($model, 'preco_base')->textInput(['maxlength' => true])
+                    ->label('Preço') ?>
+        </div>
+        <div class="col-md-6">
+            <?= $form->field($model, 'porta_embarque')->textInput(['maxlength' => true])->label('Porta de Embarque') ?>
+        </div>
+    </div>
 
 
     <div class="form-group">
