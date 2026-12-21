@@ -41,6 +41,10 @@ class Escala extends \yii\db\ActiveRecord
             [['voo_id', 'ordem'], 'unique', 'targetAttribute' => ['voo_id', 'ordem']],
             [['aeroporto_id'], 'exist', 'skipOnError' => true, 'targetClass' => Aeroporto::class, 'targetAttribute' => ['aeroporto_id' => 'id']],
             [['voo_id'], 'exist', 'skipOnError' => true, 'targetClass' => Voo::class, 'targetAttribute' => ['voo_id' => 'id']],
+            ['ordem', 'integer', 'min' => 1],       // a primeira escala é a 1
+            ['ordem', 'validarOrdem'],              // não deixa buracos (1, 2, 5)
+            ['hora_partida', 'validarHoras'],       // horas coerentes com o voo
+            ['aeroporto_id', 'validarAeroporto'],   // nem na origem, nem no destino
         ];
     }
 
@@ -80,5 +84,44 @@ class Escala extends \yii\db\ActiveRecord
         return $this->hasOne(Voo::class, ['id' => 'voo_id']);
     }
 
+
+    // a ordem não pode deixar buracos: com 2 escalas, a nova só pode ser 1, 2 ou 3
+    public function validarOrdem()
+    {
+        $total = Escala::find()->where(['voo_id' => $this->voo_id])->count();
+        if ($this->isNewRecord) {
+            $total = $total + 1; // a nova escala ainda não está na BD
+        }
+        if ($this->ordem > $total) {
+            $this->addError('ordem', 'A ordem não pode ser maior que ' . $total . '.');
+        }
+    }
+
+    public function validarHoras()
+    {
+        // na escala, o avião primeiro chega e só depois parte
+        if (strtotime($this->hora_partida) <= strtotime($this->hora_chegada)) {
+            $this->addError('hora_partida', 'A partida da escala tem de ser depois da chegada.');
+        }
+
+        // a escala tem de acontecer durante o voo
+        if ($this->voo != null) {
+            if (strtotime($this->hora_chegada) <= strtotime($this->voo->hora_partida_prevista)) {
+                $this->addError('hora_chegada', 'A escala tem de ser depois da partida do voo.');
+            }
+            if (strtotime($this->hora_partida) >= strtotime($this->voo->hora_chegada_prevista)) {
+                $this->addError('hora_partida', 'A escala tem de ser antes da chegada do voo.');
+            }
+        }
+    }
+
+    // a escala tem de ser num aeroporto intermédio
+    public function validarAeroporto()
+    {
+        if ($this->voo != null && ($this->aeroporto_id == $this->voo->aeroporto_origem_id
+                || $this->aeroporto_id == $this->voo->aeroporto_destino_id)) {
+            $this->addError('aeroporto_id', 'A escala não pode ser no aeroporto de origem nem no de destino.');
+        }
+    }
 
 }
