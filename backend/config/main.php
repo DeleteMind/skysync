@@ -97,7 +97,6 @@ return [
                         'PUT {id}/cancelar' => 'cancelar',     // 'cancelar' é 'actionCancelar'
                         'GET {id}/bagagens' => 'bagagens',     // 'bagagens' é 'actionBagagens'
                         'DELETE {id}' => 'delete',             // 'bagagens' é 'actionBagagens'
-                        'DELETE eliminar' => 'eliminar',       // 'bagagens' é 'actionBagagens'
                     ],
                 ],
 

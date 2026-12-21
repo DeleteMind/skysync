@@ -302,29 +302,4 @@ class BilheteController extends ActiveController
         $bilhete->delete();
         return $bilhete;
     }
-
-    //Apaga todos os bilhetes e todas as suas bagagens     (PERGUNTAR DEVIDO AO BOTAO)
-    public function actionEliminar()
-    {
-        $modelBilhete = $this->modelClass;
-        $bilhetesPassageiro = $modelBilhete::find()->where(['passageiro_id' => $this->user->passageiro->id])->all();
-        $arrayBagagem = [];
-
-        foreach ($bilhetesPassageiro as $bilhete) {
-            $bagagens = Bagagem::find()->where(['bilhete_id' => $bilhete->id])->all();
-            $arrayBagagem = array_merge($arrayBagagem, $bagagens);
-        }
-
-        // apagar primeiro as malas (chave estrangeira bilhete_id)
-        foreach ($arrayBagagem as $bagagem) {
-            $bagagem->delete();
-        }
-
-        // depois os bilhetes
-        foreach ($bilhetesPassageiro as $bilhete) {
-            $bilhete->delete();
-        }
-
-        return count($bilhetesPassageiro);
-    }
 }
