@@ -8,6 +8,7 @@ use Yii;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\filters\AccessControl;
+use common\models\Voo;
 
 class CheckinController extends Controller
 {
@@ -43,13 +44,11 @@ class CheckinController extends Controller
 
         // Se o pedido é POST → carregou no botão "Confirmar check-in"
         if ($this->request->isPost) {
-
             // Preenche o $searchModel->numero com o valor vindo do POST
             $searchModel->load($this->request->post());
             // Lê o documento do POST; trim tira espaços; (string) evita null
             $documento = trim((string) $this->request->post('documento'));
             // Senão é GET → pesquisa normal do formulário
-
         } else {
             // Preenche o $searchModel->numero com o valor vindo do URL
             $searchModel->load($this->request->queryParams);
@@ -67,13 +66,13 @@ class CheckinController extends Controller
 
         // Só irá passar para a validação se houver um bilhete
         if ($numero !== '') {
-
             $bilhete = Bilhete::findOne(['numero' => $numero]); //procura o bilhete
 
             // Erro se: não existe, documento vazio, sem passageiro, ou documento diferente
-            if ($bilhete == null || $documento === '' || $bilhete->passageiro == null
-                || $bilhete->passageiro->numero_documento != $documento) {
-
+            if (
+                $bilhete == null || $documento === '' || $bilhete->passageiro == null
+                || $bilhete->passageiro->numero_documento != $documento
+            ) {
                 // Mensagem genérica: não revela se o bilhete existe
                 $erro = 'Não encontrámos nenhum bilhete com estes dados.';
                 $bilhete = null;
@@ -82,6 +81,11 @@ class CheckinController extends Controller
             } elseif ($bilhete->estado != Bilhete::ESTADO_PAGO) {
                 // Mensagem para cancelados, utilizados ou não pagos
                 $erro = 'Este bilhete não permite check-in.';
+                $bilhete = null;
+
+                // O voo foi cancelado, o bilhete continua "pago" mas o voo não se realiza
+            } elseif ($bilhete->voo->estado == Voo::ESTADO_CANCELADO) {
+                $erro = 'Este voo foi cancelado.';
                 $bilhete = null;
 
                 // Se ainda NÃO fez check-in, verifica a janela de tempo
@@ -145,8 +149,10 @@ class CheckinController extends Controller
         $bilhete = Bilhete::findOne(['numero' => $numero]);
 
         // Se não existe, documento vazio, sem passageiro ou documento diferente → 404
-        if ($bilhete == null || $documento === '' || $bilhete->passageiro == null
-            || $bilhete->passageiro->numero_documento != $documento) {
+        if (
+            $bilhete == null || $documento === '' || $bilhete->passageiro == null
+            || $bilhete->passageiro->numero_documento != $documento
+        ) {
             // 404 em vez de 403: não revela que o bilhete existe
             throw new NotFoundHttpException('Não encontrámos nenhum bilhete com estes dados.');
         }
