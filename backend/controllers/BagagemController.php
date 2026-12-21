@@ -103,6 +103,8 @@ class BagagemController extends Controller
             }
 
             if ($model->save()) {
+                // recalcular o preco com a mala nova
+                $model->bilhete->calcularPrecoFinal();
                 return $this->redirect(['view', 'id' => $model->id]);
             }
         } else {
@@ -133,8 +135,10 @@ class BagagemController extends Controller
         $model = $this->findModel($id);
         $tipos = ArrayHelper::map(TipoBagagem::find()->all(), 'id', 'nome');
 
-        if ($this->request->post())
+        // load() passa os dados do formulário para o model, sem ele, o tipo escolhido nunca entra
+        if ($this->request->isPost && $model->load($this->request->post()))
         {
+            // peso e preço vêm sempre do tipo de bagagem escolhido
             $tipoBagagem = TipoBagagem::findOne($model->tipo_bagagem_id);
             if ($tipoBagagem != null)
             {
@@ -142,14 +146,12 @@ class BagagemController extends Controller
                 $model->peso = $tipoBagagem->peso_maximo;
             }
 
-            if($model->save())
+            if ($model->save())
             {
-                return $this->redirect(['view','id' => $model->id]);
+                // atualiza o preço total do bilhete com o novo valor da mala
+                $model->bilhete->calcularPrecoFinal();
+                return $this->redirect(['view', 'id' => $model->id]);
             }
-        }
-        else
-        {
-            $model->loadDefaultValues();
         }
 
         return $this->render('update', [
@@ -172,7 +174,10 @@ class BagagemController extends Controller
             throw new ForbiddenHttpException("Não tem acesso.");
         }
 
-        $this->findModel($id)->delete();
+        $model = $this->findModel($id);
+        $bilhete = $model->bilhete;         // guardar o bilhete antes de apagar a mala para recalcular o total
+        $model->delete();
+        $bilhete->calcularPrecoFinal();     // o total desce, porque a mala já não conta
 
         return $this->redirect(['index']);
     }
