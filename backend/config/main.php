@@ -81,7 +81,7 @@ return [
                         'GET perfil' => 'perfil',         // actionPerfil  (usado na app)
                         'PUT perfil' => 'perfil',         // actionPerfil  (usado na app)
                         'DELETE apagar' => 'apagar',      // actionApagar  (usado na app)
-                        'POST logout' => 'logout',        // actionLogout  (só api)
+                        'POST logout' => 'logout',        // actionLogout  (usado na app)
                     ],
                 ],
 

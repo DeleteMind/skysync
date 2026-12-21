@@ -213,7 +213,6 @@ class UserController extends Controller
 
     // POST .../api/users/logout?access-token=... (sem body)
     // gera um token novo, assim o token antigo deixa de funcionar
-    // apenas para o projeto da uc de sis: na app o logout só limpa a shared preferences
     public function actionLogout()
     {
         $this->user->generateAuthKey(); // token novo
