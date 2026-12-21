@@ -62,7 +62,7 @@ class Voo extends \yii\db\ActiveRecord
                 'hora_partida_prevista', 'hora_chegada_prevista', 'preco_base'], 'required'],
             [['aviao_id', 'aeroporto_origem_id', 'aeroporto_destino_id'], 'integer'],
             [['hora_partida', 'hora_chegada', 'hora_partida_prevista', 'hora_chegada_prevista'], 'safe'],
-            [['preco_base'], 'number'],
+            [['preco_base'], 'number', 'min' => 0],
             [['estado'], 'string'],
             [['numero'], 'string', 'max' => 10],
             [['porta_embarque'], 'string', 'max' => 5],

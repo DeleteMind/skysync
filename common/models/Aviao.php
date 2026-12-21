@@ -44,6 +44,7 @@ class Aviao extends \yii\db\ActiveRecord
             [['estado'], 'default', 'value' => 'ativo'],
             [['matricula', 'modelo', 'capacidade', 'companhia_aerea_id'], 'required'],
             [['capacidade', 'companhia_aerea_id'], 'integer'],
+            ['capacidade', 'integer', 'min' => 1],    // minimo de um aviao é 1 lugar
             [['estado'], 'string'],
             [['matricula'], 'string', 'max' => 10],
             [['modelo'], 'string', 'max' => 50],
