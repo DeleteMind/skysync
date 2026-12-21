@@ -23,16 +23,31 @@ $companhias = ArrayHelper::map(CompanhiaAerea::find()->orderBy('nome')->all(), '
             'class' => 'alert alert-danger',
     ]) ?>
 
-    <?= $form->field($model, 'matricula')->textInput(['maxlength' => true]) ?>
 
-    <?= $form->field($model, 'modelo')->textInput(['maxlength' => true]) ?>
+    <div class="row">
+        <div class="col-md-6">
+            <?= $form->field($model, 'companhia_aerea_id')->dropDownList($companhias, ['prompt' => 'Escolha a companhia']) ?>
+        </div>
+        <div class="col-md-6">
+            <?= $form->field($model, 'estado')->dropDownList([ 'ativo' => 'Ativo', 'manutencao' => 'Em manutenção', 'inativo' => 'Inativo', ]) ?>
+        </div>
+    </div>
 
-    <?= $form->field($model, 'capacidade')->textInput() ?>
+
+    <div class="row">
+        <div class="col-md-4">
+            <?= $form->field($model, 'matricula')->textInput(['maxlength' => true])
+                    ->label("Matrícula") ?>
+        </div>
+        <div class="col-md-4">
+            <?= $form->field($model, 'modelo')->textInput(['maxlength' => true]) ?>
+        </div>
+        <div class="col-md-4">
+            <?= $form->field($model, 'capacidade')->textInput() ?>
+        </div>
+    </div>
 
 
-    <?= $form->field($model, 'companhia_aerea_id')->dropDownList($companhias, ['prompt' => 'Escolha a companhia']) ?>
-
-    <?= $form->field($model, 'estado')->dropDownList([ 'ativo' => 'Ativo', 'manutencao' => 'Em manutenção', 'inativo' => 'Inativo', ]) ?>
 
     <div class="form-group">
         <?= Html::submitButton('Guardar', ['class' => 'btn btn-success']) ?>

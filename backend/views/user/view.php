@@ -26,17 +26,26 @@ $this->params['breadcrumbs'][] = $model->username;
             'email:email',
             'created_at:datetime:Criado em',
             [
-                    'attribute' => 'status', // Diz ao Yii que é sobre a coluna status do model que queremos mexer
-                    'value' => function ($model) {
+                'label' => 'Cargo',
+                'value' => function ($model) {
+                    // Nomes dos roles do utilizador (ex: ['admin']) e passa a primeira letra para maiúscula
+                    $roles = array_keys(Yii::$app->authManager->getRolesByUser($model->id));
+                    return ucfirst(implode(', ', $roles));
+                },
+            ],
+            [
+                'attribute' => 'status', // Diz ao Yii que é sobre a coluna status do model que queremos mexer
+                'value' => function ($model) {
 
-                        return $model->status == User::STATUS_ACTIVE ? 'Ativo' : 'Inativo';
-                    },
+                    return $model->status == User::STATUS_ACTIVE ? 'Ativo' : 'Inativo';
+                },
             ],
             'passageiro.nome',    //chama automaticamente o metodo getPassageiro() que faz a relacao entre as duas tabelas (common/models/user)
             'passageiro.tipo_documento',
             'passageiro.numero_documento:text:Número Documento',
             'passageiro.nacionalidade',
             'passageiro.contacto',
+
         ],
 
     ]) ?>

@@ -91,13 +91,12 @@ return [
                     'pluralize' => true,
                     'extraPatterns' => [
                         'GET meus' => 'meus',                  // 'meus' é 'actionMeus'
-                        'GET meu-bilhete/{id}' => 'meu-bilhete',    // 'meus' é 'actionMeus'
+                        //'GET meu-bilhete/{id}' => 'meu-bilhete',    // 'meus' é 'actionMeus'
                         'POST comprar' => 'comprar',           // 'comprar' é 'actionComprar'
                         'PUT {id}/checkin' => 'checkin',       // 'checkin' é 'actionCheckin'
                         'PUT {id}/cancelar' => 'cancelar',     // 'cancelar' é 'actionCancelar'
                         'GET {id}/bagagens' => 'bagagens',     // 'bagagens' é 'actionBagagens'
                         'DELETE {id}' => 'delete',             // 'bagagens' é 'actionBagagens'
-                        'DELETE eliminar' => 'eliminar',       // 'bagagens' é 'actionBagagens'
                     ],
                 ],
 
@@ -113,14 +112,16 @@ return [
                         'GET chegadas' => 'chegadas',      // 'chegadas' é 'actionChegadas'
                     ],
                 ],
+
+                // BAGAGEM
                 [ 'class' => 'yii\rest\UrlRule',
                     'controller' => 'api/bagagem',
                     'pluralize' => true,
                     'extraPatterns' => [
-                        'POST adicionar' => 'adicionar',
-                        'GET {id}/bagagens' => 'bagagens',
-                        'PUT {id}/apagar' => 'apagar',
-                        'DELETE {id}/alterar' => 'alterar',
+                        'GET {id}' => 'bagagens',       // GET    bagagens/5  -> actionBagagens
+                        'POST' => 'adicionar',          // POST   bagagens   -> actionAdicionar
+                        'PUT {id}' => 'alterar',
+                        'DELETE {id}' => 'apagar',
                     ],
 
                 ],
