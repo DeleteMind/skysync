@@ -11,40 +11,43 @@ use common\models\Bagagem;
 use common\models\TipoBagagem;
 use yii\web\NotFoundHttpException;
 
-// Todas as rotas deste controller pedem ?access-token=...
+// todas as actions deste controller precisam de token (?access-token=...)
+
 class BilheteController extends ActiveController
 {
     public $modelClass = 'common\models\Bilhete';
 
-    // user autenticado (guardado na função authCustom)
+    // fica com o user autenticado, é preenchido no authCustom()
     public $user = null;
 
-    // Sempre que é feito um pedido passa por aqui:
+    // o yii lê isto antes de cada action: aqui liga-se a autenticação por token
     public function behaviors()
     {
         $behaviors = parent::behaviors();
         $behaviors['authenticator'] = [
             'class' => CustomAuth::className(),
-            'auth' => [$this, 'authCustom'], // 'auth' é o nome da propriedade CustomAuth
+            'auth' => [$this, 'authCustom'], // 'auth' é a propriedade $auth da CustomAuth
         ];
 
-        return $behaviors; // Devolve esta configuração ao Yii
+        return $behaviors;
     }
 
-    // chamada pela CustomAuth (pedidos com ?access-token=...)
+    // chamado pela CustomAuth com o token que veio no url
     public function authCustom($token)
     {
-        // SELECT * FROM user WHERE auth_key = $token AND status = 10
+        // procura o user com esse token (auth_key) e com a conta ativa
         $user_ = \common\models\User::findIdentityByAccessToken($token);
         if ($user_) {
-            $this->user = $user_; // guardar user autenticado
+            $this->user = $user_; // guarda o user para usar nas actions e no checkAccess()
             return $user_;
         }
-        throw new \yii\web\ForbiddenHttpException('No authentication'); //403
+        // token inválido => erro 403
+        throw new \yii\web\ForbiddenHttpException('No authentication');
     }
 
-    // das ações automáticas só fica a "view":
-    // GET .../api/bilhetes/{id}?access-token=...  → detalhe de um bilhete
+    // das actions automáticas só fica a view, que é apenas usada para o projeto da uc de sis
+    // GET .../api/bilhetes/{id}?access-token=... detalhes de um bilhete
+
     public function actions()
     {
         $actions = parent::actions();
@@ -52,8 +55,8 @@ class BilheteController extends ActiveController
         return $actions;
     }
 
-    // só o dono pode usar o bilhete
-    // (chamado sozinho pela "view" e à mão no checkin, cancelar e bagagens)
+    // impede que um user mexa nos bilhetes de outro
+    // a view chama isto sozinha; no checkin, cancelar, bagagens e delete é chamado à mão
     public function checkAccess($action, $model = null, $params = [])
     {
         if ($this->user && $model && $model->passageiro->user_id != $this->user->id) {
@@ -62,7 +65,9 @@ class BilheteController extends ActiveController
     }
 
 
-    // GET .../api/bilhetes/meus?access-token=...  -> ecrã "Os meus bilhetes"
+    // GET .../api/bilhetes/meus?access-token=...
+    // devolve todos os bilhetes do passageiro, cada um com as informações do voo + bagagens do bilhete
+    // usado na aplicação android: getBilhetesAPI() no Singleton, chamado no BilheteFragment
     public function actionMeus()
     {
         $passageiro = Passageiro::findOne(['user_id' => $this->user->id]);
@@ -71,8 +76,8 @@ class BilheteController extends ActiveController
         foreach ($passageiro->bilhetes as $bilhete) {
             $voo = $bilhete->voo;
 
-            // malas deste bilhete (o detalhe mostra peso e preço)
-            $bagagens = [];                                          // ← NOVO
+            // bagagens deste bilhete (o detalhe do bilhete na app mostra o peso e o preço)
+            $bagagens = [];
             foreach ($bilhete->bagagems as $bagagem) {
                 $bagagens[] = [
                     'id' => $bagagem->id,
@@ -83,6 +88,7 @@ class BilheteController extends ActiveController
                 ];
             }
 
+            // os nomes das chaves têm de ser iguais aos que o parserJsonMeusBilhetes() lê
             $resultado[] = [
                 'id' => $bilhete->id,
                 'numero' => $bilhete->numero,
@@ -90,7 +96,9 @@ class BilheteController extends ActiveController
                 'check_in' => $bilhete->check_in,
                 'preco_total' => $bilhete->preco_total,
                 'passageiro' => $passageiro->nome,
-                'bagagens' => $bagagens,                             // ← ERA: 'bagagem' => count(...)
+                'bagagens' => $bagagens,
+
+                // dados do voo dentro do bilhete, assim a app não precisa de outro pedido
                 'voo' => [
                     'numero_voo' => $voo->numero,
                     'origem' => $voo->aeroportoOrigem->codigo_iata,
@@ -103,100 +111,55 @@ class BilheteController extends ActiveController
         return $resultado;
     }
 
-//    // GET .../api/bilhetes/meu-bilhete?id=11&access-token=...  → ecrã do detalhe do bilhete
-//    public function actionMeuBilhete($id)
-//    {
-//
-//        $modelBilhete = $this->modelClass;
-//        $passageiro = Passageiro::findOne(['user_id' => $this->user->id]);
-//        $bilhete = $modelBilhete::findOne($id);
-//
-//        // o bilhete tem de existir e ser deste passageiro
-//        if ($bilhete == null || $bilhete->passageiro_id != $passageiro->id) {
-//            throw new \yii\web\NotFoundHttpException('Bilhete não encontrado.');
-//        }
-//
-//        $this->checkAccess('meu-bilhete', $bilhete);
-//
-//        $bilheteClassPersonalizada = new \stdClass;
-//        $voo = $bilhete->voo;
-//
-//        $bilheteClassPersonalizada->id = $bilhete->id;
-//        $bilheteClassPersonalizada->numero_bilhete = $bilhete->numero;
-//        $bilheteClassPersonalizada->estado = $bilhete->estado;
-//        $bilheteClassPersonalizada->check_in = $bilhete->check_in;
-//        $bilheteClassPersonalizada->preco_total = $bilhete->preco_total;
-//        $bilheteClassPersonalizada->passageiro_nome = $passageiro->nome;
-//        $bilheteClassPersonalizada->numero_voo = $voo->numero;
-//        $bilheteClassPersonalizada->aeroportoOrigem = $voo->aeroportoOrigem->codigo_iata;
-//        $bilheteClassPersonalizada->aeroportoDestino = $voo->aeroportoDestino->codigo_iata;
-//        $bilheteClassPersonalizada->hora_partida_prevista = $voo->hora_partida_prevista;
-//        $bilheteClassPersonalizada->porta_embarque = $voo->porta_embarque;
-//        $bilheteClassPersonalizada->voos = $voo->escalas;
-//
-//        // bagagens deste bilhete (só os campos que a app usa)
-//        $bagagens = [];
-//        foreach ($bilhete->bagagems as $bagagem) {
-//            $bagagens[] = [
-//                'id' => $bagagem->id,
-//                'tipo_bagagem_id' => $bagagem->tipo_bagagem_id,
-//                'peso' => $bagagem->peso,
-//                'preco' => $bagagem->preco,
-//            ];
-//        }
-//
-//        $bilheteClassPersonalizada->bagagens = $bagagens;
-//
-//        return $bilheteClassPersonalizada;
-//    }
-
-
-
-    // POST .../api/bilhetes/comprar?access-token=...  → botão "Pagar"
+    // POST .../api/bilhetes/comprar?access-token=...
     // body: { "voo_id": 3, "tipo_bagagem_id": 2 }
+    // usado na aplicação android: comprarBilheteAPI() no Singleton, chamado no botão "pagar" da CompraActivity
     public function actionComprar()
     {
-        // vai buscar o 'voo_id' do pedido da app
+        // vai buscar o voo com o id que a app enviou
         $voo = Voo::findOne(\Yii::$app->request->post('voo_id'));
 
         if (!$voo) {
             throw new \yii\web\NotFoundHttpException('Voo não existe');
         }
+        // só se compram voos agendados ou atrasados que ainda não partiram
         if (!$voo->VooParaVenda()) {
             throw new \yii\web\ForbiddenHttpException('Este voo não está à venda');
         }
 
-        // vai buscar o 'tipo_bagagem_id' do pedido da app
+        // vai buscar o tipo de bagagem com o id que a app enviou
         $tipo = TipoBagagem::findOne(\Yii::$app->request->post('tipo_bagagem_id'));
 
-        // passageiro do user autenticado (guardado no $this->user pela função authCustom), se nao for passageiro dá erro 500
+        // passageiro ligado ao user autenticado; se o user não for passageiro dá erro 403
         $passageiro = Passageiro::findOne(['user_id' => $this->user->id]);
         if (!$passageiro) {
             throw new \yii\web\ForbiddenHttpException('Este utilizador não é um passageiro');
         }
 
-        // preço da mala de porão (fica 0 se for só a de mão)
-        $precoMala = 0;
+        // preço da bagagem (a de mão custa 0)
+        $precoBagagem = 0;
         if ($tipo && $tipo->preco > 0) {
-            $precoMala = $tipo->preco;
+            $precoBagagem = $tipo->preco;
         }
 
-        // criar o bilhete, já com o preço final (voo + mala)
+        // cria o bilhete já com o preço final (voo + bagagem)
+        // o número é gerado aqui, ex: SKY-A1B2C3
         $bilhetemodel = new $this->modelClass();
         $bilhetemodel->numero = 'SKY-' . strtoupper(bin2hex(random_bytes(3)));
         $bilhetemodel->passageiro_id = $passageiro->id;
         $bilhetemodel->voo_id = $voo->id;
-        $bilhetemodel->preco_total = $voo->preco_base + $precoMala;
+        $bilhetemodel->preco_total = $voo->preco_base + $precoBagagem;
         $bilhetemodel->estado = $bilhetemodel::ESTADO_PAGO;
         $bilhetemodel->data_compra = date('Y-m-d H:i:s');
 
 
+        // se falhar a validação devolve os erros com o código 422
         if (!$bilhetemodel->save()) {
             \Yii::$app->response->setStatusCode(422);
             return $bilhetemodel->getErrors();
         }
 
-        // criar a bagagem, só se escolheu mala de porão
+        // cria a bagagem do tipo escolhido (também a de mão), ligada ao bilhete acabado de criar
         if ($tipo) {
             $bagagem = new Bagagem();
             $bagagem->bilhete_id = $bilhetemodel->id;
@@ -206,12 +169,14 @@ class BilheteController extends ActiveController
             $bagagem->save();
         }
 
+        // 201 = criado; a app lê o id, o número e o total deste bilhete
         \Yii::$app->response->statusCode = 201;
         return $bilhetemodel;
     }
 
 
-    // PUT .../api/bilhetes/{id}/checkin?access-token=...   (sem body)  → botão "Fazer check-in"
+    // PUT .../api/bilhetes/{id}/checkin?access-token=... (sem body)
+    // usado na aplicação android: checkinBilheteAPI() no Singleton, chamado na DetalheBilheteActivity
     public function actionCheckin($id)
     {
         $bilhetemodel = new $this->modelClass();
@@ -220,17 +185,20 @@ class BilheteController extends ActiveController
         if (!$bilheteEncontrado) {
             throw new \yii\web\NotFoundHttpException('Bilhete não existe');
         }
+        // o bilhete tem de ser do user autenticado
         $this->checkAccess('checkin', $bilheteEncontrado);
 
+        // só bilhetes pagos podem fazer check-in
         if ($bilheteEncontrado->estado != $bilhetemodel::ESTADO_PAGO) {
             throw new \yii\web\ForbiddenHttpException('Este bilhete não permite check-in');
         }
-        // só entre 48h e 1h antes da partida
+        // o check-in só abre 48h antes da partida e fecha 1h antes (3600 = segundos de 1 hora)
         $partida = strtotime($bilheteEncontrado->voo->hora_partida_prevista);
         if (time() < $partida - 48 * 3600 || time() > $partida - 3600) {
             throw new \yii\web\ForbiddenHttpException('O check-in não está disponível');
         }
 
+        // marca o check-in e guarda a hora em que foi feito
         $bilheteEncontrado->check_in = 1;
         $bilheteEncontrado->data_check_in = date('Y-m-d H:i:s');
         $bilheteEncontrado->save();
@@ -238,7 +206,8 @@ class BilheteController extends ActiveController
     }
 
 
-    // PUT .../api/bilhetes/{id}/cancelar?access-token=...   (sem body)  → botão "Cancelar bilhete"
+    // PUT .../api/bilhetes/{id}/cancelar?access-token=... (sem body)
+    // usado na app de android: cancelarBilheteAPI() no Singleton, chamado na DetalheBilheteActivity
     public function actionCancelar($id)
     {
         $bilhetemodel = new $this->modelClass();
@@ -248,23 +217,28 @@ class BilheteController extends ActiveController
             throw new \yii\web\NotFoundHttpException('Bilhete não existe');
         }
 
+        // o bilhete tem de ser do user autenticado
         $this->checkAccess('cancelar', $bilheteEncontrado);
 
         if ($bilheteEncontrado->estado == $bilhetemodel::ESTADO_CANCELADO) {
             throw new \yii\web\ForbiddenHttpException('Este bilhete já se encontra cancelado');
         }
 
+        // depois da partida já não se pode cancelar
         if (time() >= strtotime($bilheteEncontrado->voo->hora_partida_prevista)) {
             throw new \yii\web\ForbiddenHttpException('O voo já partiu');
         }
 
+        // o bilhete não é apagado, só muda de estado (fica no histórico)
         $bilheteEncontrado->estado = $bilhetemodel::ESTADO_CANCELADO;
         $bilheteEncontrado->save();
         return $bilheteEncontrado;
     }
 
 
-    // GET .../api/bilhetes/{id}/bagagens?access-token=...  → master/detail: o bilhete e as suas malas
+    // GET .../api/bilhetes/{id}/bagagens?access-token=...
+    // master/detail: devolve as bagagens de um bilhete
+    // apenas para o projeto da uc de sis: na app as bagagens já vêm dentro do bilhetes/meus
     public function actionBagagens($id)
     {
         $bilhetemodel = new $this->modelClass();
@@ -272,6 +246,7 @@ class BilheteController extends ActiveController
         if (!$bilheteEncontrado) {
             throw new \yii\web\NotFoundHttpException('Bilhete não existe');
         }
+        // o bilhete tem de ser do user autenticado
         $this->checkAccess('bagagens', $bilheteEncontrado);
 
         $bagagens = [];
@@ -286,6 +261,9 @@ class BilheteController extends ActiveController
         return $bagagens;
     }
 
+    // DELETE .../api/bilhetes/{id}?access-token=...
+    // substitui o delete automático (tirado no actions()): apaga primeiro as bagagens e depois o bilhete
+    // apenas para o projeto da uc de sis: na app o bilhete é cancelado, não apagado
     public function actionDelete($id)
     {
         $bilheteModel = $this->modelClass;
@@ -295,11 +273,87 @@ class BilheteController extends ActiveController
             throw new NotFoundHttpException('Não existe o bilhete indicado');
         }
 
+        // o bilhete tem de ser do user autenticado
         $this->checkAccess('delete', $bilhete);
 
+        // as bagagens têm o bilhete_id, por isso têm de sair antes do bilhete
         Bagagem::deleteAll(['bilhete_id' => $bilhete->id]);
 
         $bilhete->delete();
         return $bilhete;
+    }
+
+    // DELETE .../api/bilhetes/eliminar?access-token=...  → botão "Apagar histórico"
+    // apaga só o histórico: bilhetes cancelados, utilizados ou de voos que já partiram
+    // (os bilhetes ativos de voos futuros NÃO são apagados)
+    public function actionEliminar()
+    {
+        $modelBilhete = $this->modelClass;
+        $bilhetesPassageiro = $modelBilhete::find()->where(['passageiro_id' => $this->user->passageiro->id])->all();
+
+        $apagados = 0;
+        foreach ($bilhetesPassageiro as $bilhete) {
+            $cancelado = $bilhete->estado == $modelBilhete::ESTADO_CANCELADO;
+            $utilizado = $bilhete->estado == $modelBilhete::ESTADO_UTILIZADO;
+            $jaPartiu = strtotime($bilhete->voo->hora_partida_prevista) < time();
+
+            if ($cancelado || $utilizado || $jaPartiu) {
+                // apagar primeiro as malas (chave estrangeira bilhete_id), depois o bilhete
+                Bagagem::deleteAll(['bilhete_id' => $bilhete->id]);
+                $bilhete->delete();
+                $apagados++;
+            }
+        }
+
+        return ['apagados' => $apagados];
+    }
+
+    // aplicado apenas no contexto do projeto da uc de sis
+    // esta action não é usada: seria o detalhe de um bilhete, mas a app já recebe tudo no bilhetes/meus, não sendo necessária a sua aplicação
+    // GET .../api/bilhetes/meu-bilhete?id=11&access-token=...
+    public function actionMeuBilhete($id)
+    {
+
+        $modelBilhete = $this->modelClass;
+        $passageiro = Passageiro::findOne(['user_id' => $this->user->id]);
+        $bilhete = $modelBilhete::findOne($id);
+
+        // o bilhete tem de existir e ser deste passageiro
+        if ($bilhete == null || $bilhete->passageiro_id != $passageiro->id) {
+            throw new \yii\web\NotFoundHttpException('Bilhete não encontrado.');
+        }
+
+        $this->checkAccess('meu-bilhete', $bilhete);
+
+        $bilheteClassPersonalizada = new \stdClass;
+        $voo = $bilhete->voo;
+
+        $bilheteClassPersonalizada->id = $bilhete->id;
+        $bilheteClassPersonalizada->numero_bilhete = $bilhete->numero;
+        $bilheteClassPersonalizada->estado = $bilhete->estado;
+        $bilheteClassPersonalizada->check_in = $bilhete->check_in;
+        $bilheteClassPersonalizada->preco_total = $bilhete->preco_total;
+        $bilheteClassPersonalizada->passageiro_nome = $passageiro->nome;
+        $bilheteClassPersonalizada->numero_voo = $voo->numero;
+        $bilheteClassPersonalizada->aeroportoOrigem = $voo->aeroportoOrigem->codigo_iata;
+        $bilheteClassPersonalizada->aeroportoDestino = $voo->aeroportoDestino->codigo_iata;
+        $bilheteClassPersonalizada->hora_partida_prevista = $voo->hora_partida_prevista;
+        $bilheteClassPersonalizada->porta_embarque = $voo->porta_embarque;
+        $bilheteClassPersonalizada->voos = $voo->escalas;
+
+        // bagagens deste bilhete (só os campos que a app usa)
+        $bagagens = [];
+        foreach ($bilhete->bagagems as $bagagem) {
+            $bagagens[] = [
+                'id' => $bagagem->id,
+                'tipo_bagagem_id' => $bagagem->tipo_bagagem_id,
+                'peso' => $bagagem->peso,
+                'preco' => $bagagem->preco,
+            ];
+        }
+
+        $bilheteClassPersonalizada->bagagens = $bagagens;
+
+        return $bilheteClassPersonalizada;
     }
 }
