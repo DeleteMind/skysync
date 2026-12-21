@@ -283,28 +283,35 @@ class BilheteController extends ActiveController
         return $bilhete;
     }
 
-    // DELETE .../api/bilhetes/eliminar?access-token=...  → botão "Apagar histórico"
-    // apaga só o histórico: bilhetes cancelados, utilizados ou de voos que já partiram
-    // (os bilhetes ativos de voos futuros NÃO são apagados)
+    // DELETE .../api/bilhetes/eliminar?access-token=... (sem body)
+    // apaga o histórico do passageiro: bilhetes cancelados, utilizados ou de voos que já partiram
+    // os bilhetes ativos de voos que ainda não partiram ficam guardados
+    // apenas para o projeto da uc de sis: a app android ainda não tem o botão "apagar histórico"
     public function actionEliminar()
     {
+        // vai buscar todos os bilhetes do passageiro do user autenticado
+        // não precisa do checkAccess(): só procura bilhetes deste passageiro
         $modelBilhete = $this->modelClass;
         $bilhetesPassageiro = $modelBilhete::find()->where(['passageiro_id' => $this->user->passageiro->id])->all();
 
+        // conta quantos bilhetes foram apagados, para devolver no fim
         $apagados = 0;
         foreach ($bilhetesPassageiro as $bilhete) {
+            // as três condições que fazem um bilhete ir para o histórico
             $cancelado = $bilhete->estado == $modelBilhete::ESTADO_CANCELADO;
             $utilizado = $bilhete->estado == $modelBilhete::ESTADO_UTILIZADO;
             $jaPartiu = strtotime($bilhete->voo->hora_partida_prevista) < time();
 
+            // basta uma das três para o bilhete ser apagado
             if ($cancelado || $utilizado || $jaPartiu) {
-                // apagar primeiro as malas (chave estrangeira bilhete_id), depois o bilhete
+                // as bagagens têm o bilhete_id, por isso têm de sair antes do bilhete
                 Bagagem::deleteAll(['bilhete_id' => $bilhete->id]);
                 $bilhete->delete();
                 $apagados++;
             }
         }
 
+        // ex: { "apagados": 3 }
         return ['apagados' => $apagados];
     }
 
@@ -356,4 +363,5 @@ class BilheteController extends ActiveController
 
         return $bilheteClassPersonalizada;
     }
+
 }
