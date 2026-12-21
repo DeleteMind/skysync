@@ -303,28 +303,28 @@ class BilheteController extends ActiveController
         return $bilhete;
     }
 
-    //Apaga todos os bilhetes e todas as suas bagagens     (PERGUNTAR DEVIDO AO BOTAO)
+    // DELETE .../api/bilhetes/eliminar?access-token=...  → botão "Apagar histórico"
+    // apaga só o histórico: bilhetes cancelados, utilizados ou de voos que já partiram
+    // (os bilhetes ativos de voos futuros NÃO são apagados)
     public function actionEliminar()
     {
         $modelBilhete = $this->modelClass;
         $bilhetesPassageiro = $modelBilhete::find()->where(['passageiro_id' => $this->user->passageiro->id])->all();
-        $arrayBagagem = [];
 
+        $apagados = 0;
         foreach ($bilhetesPassageiro as $bilhete) {
-            $bagagens = Bagagem::find()->where(['bilhete_id' => $bilhete->id])->all();
-            $arrayBagagem = array_merge($arrayBagagem, $bagagens);
+            $cancelado = $bilhete->estado == $modelBilhete::ESTADO_CANCELADO;
+            $utilizado = $bilhete->estado == $modelBilhete::ESTADO_UTILIZADO;
+            $jaPartiu = strtotime($bilhete->voo->hora_partida_prevista) < time();
+
+            if ($cancelado || $utilizado || $jaPartiu) {
+                // apagar primeiro as malas (chave estrangeira bilhete_id), depois o bilhete
+                Bagagem::deleteAll(['bilhete_id' => $bilhete->id]);
+                $bilhete->delete();
+                $apagados++;
+            }
         }
 
-        // apagar primeiro as malas (chave estrangeira bilhete_id)
-        foreach ($arrayBagagem as $bagagem) {
-            $bagagem->delete();
-        }
-
-        // depois os bilhetes
-        foreach ($bilhetesPassageiro as $bilhete) {
-            $bilhete->delete();
-        }
-
-        return count($bilhetesPassageiro);
+        return ['apagados' => $apagados];
     }
 }
