@@ -91,8 +91,8 @@ class VooController extends Controller
     {
         //Detalhe de um Voo
 
-        //Procura o voo
-        $model = Voo::findOne($id);
+        //Procura o voo, se nao existir da 404
+        $model = $this->findModel($id);
 
         //Dados relacionados
         $origem = $model->aeroportoOrigem;
@@ -104,10 +104,6 @@ class VooController extends Controller
         // Badge do estado atual. O fallback com ?? cobre um estado que exista
         // na BD mas não no mapa: mostra o valor cru sem cor, em vez de dar erro.
         $badge = $estados[$model->estado] ?? ['', $model->estado];
-
-        // Lugares livres = capacidade do avião - bilhetes não cancelados
-        $vendidos = $model->getBilhetes()->where(['!=', 'estado', Bilhete::ESTADO_CANCELADO])->count();
-        $lugares = $model->aviao ? $model->aviao->capacidade - $vendidos : null;
 
         // (IATA se existir, senão o código interno)
         $iata = fn($aeroporto) => $aeroporto->codigo_iata ?: $aeroporto->codigo;
