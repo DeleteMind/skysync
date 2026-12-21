@@ -133,9 +133,6 @@ class BilheteController extends Controller
         $podeCancelar = $partida > time()
             && in_array($model->estado, [Bilhete::ESTADO_RESERVADO, Bilhete::ESTADO_PAGO]);
 
-        //Atualizar o preco final com todas as bagagens associadas ao bilhete
-        $model->calcularPrecoFinal();
-
             return $this->render('view', [
                 'model' => $model,
                 'voo' => $voo,
