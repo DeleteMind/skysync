@@ -22,32 +22,6 @@ class VooController extends ActiveController
     }
 
 
-    // GET .../api/voos/{id}/escalas
-    // master/detail: devolve as escalas de um voo
-    // apenas para o projeto da uc de sis: na app as escalas já vêm dentro do voos/pesquisar
-    public function actionEscalas($id)
-    {
-        $voomodel = new $this->modelClass;
-        $ret = $voomodel::findOne($id);
-        if (!$ret) {
-            throw new \yii\web\NotFoundHttpException("O voo com id $id não existe.");
-        }
-
-        // em vez do aeroporto_id, envia o nome e o código do aeroporto da escala
-        $escalas = [];
-        foreach ($ret->escalas as $escala) {
-            $escalas[] = [
-                'ordem' => $escala->ordem,
-                'aeroporto' => $escala->aeroporto->nome,
-                'codigo' => $escala->aeroporto->codigo_iata,
-                'hora_chegada' => $escala->hora_chegada,
-                'hora_partida' => $escala->hora_partida,
-            ];
-        }
-        return $escalas;
-    }
-
-
     // GET .../api/voos/pesquisar?origem=1&destino=2&dataPartida=2026-12-20
     // os 3 parâmetros são opcionais: sem nenhum devolve todos os voos à venda
     // usado na aplicação android: pesquisarVoosAPI() no Singleton, chamado no PesquisaVooFragment e no PartidasChegadasFragment
@@ -98,6 +72,33 @@ class VooController extends ActiveController
             ];
         }
         return $resultado;
+    }
+
+    // SÓ API --------------------------------
+
+    // GET .../api/voos/{id}/escalas
+    // master/detail: devolve as escalas de um voo
+    // apenas para o projeto da uc de sis: na app as escalas já vêm dentro do voos/pesquisar
+    public function actionEscalas($id)
+    {
+        $voomodel = new $this->modelClass;
+        $ret = $voomodel::findOne($id);
+        if (!$ret) {
+            throw new \yii\web\NotFoundHttpException("O voo com id $id não existe.");
+        }
+
+        // em vez do aeroporto_id, envia o nome e o código do aeroporto da escala
+        $escalas = [];
+        foreach ($ret->escalas as $escala) {
+            $escalas[] = [
+                'ordem' => $escala->ordem,
+                'aeroporto' => $escala->aeroporto->nome,
+                'codigo' => $escala->aeroporto->codigo_iata,
+                'hora_chegada' => $escala->hora_chegada,
+                'hora_partida' => $escala->hora_partida,
+            ];
+        }
+        return $escalas;
     }
 
 
@@ -152,4 +153,5 @@ class VooController extends ActiveController
         }
         return $resultado;
     }
+
 }

@@ -235,52 +235,6 @@ class BilheteController extends ActiveController
     }
 
 
-    // GET .../api/bilhetes/{id}/bagagens?access-token=...
-    // master/detail: devolve as bagagens de um bilhete
-    // apenas para o projeto da uc de sis: na app as bagagens já vêm dentro do bilhetes/meus
-    public function actionBagagens($id)
-    {
-        $bilhetemodel = new $this->modelClass();
-        $bilheteEncontrado = $bilhetemodel::findOne($id);
-        if (!$bilheteEncontrado) {
-            throw new \yii\web\NotFoundHttpException('Bilhete não existe');
-        }
-        // o bilhete tem de ser do user autenticado
-        $this->checkAccess('bagagens', $bilheteEncontrado);
-
-        $bagagens = [];
-        foreach ($bilheteEncontrado->bagagems as $bagagem) {
-            $bagagens[] = [
-                'id' => $bagagem->id,
-                'tipo' => $bagagem->tipoBagagem->nome,
-                'peso' => $bagagem->peso,
-                'preco' => $bagagem->preco,
-            ];
-        }
-        return $bagagens;
-    }
-
-    // DELETE .../api/bilhetes/{id}?access-token=...
-    // substitui o delete automático (tirado no actions()): apaga primeiro as bagagens e depois o bilhete
-    // apenas para o projeto da uc de sis: na app o bilhete é cancelado, não apagado
-    public function actionDelete($id)
-    {
-        $bilheteModel = $this->modelClass;
-        $bilhete = $bilheteModel::findOne($id);
-
-        if ($bilhete == null) {
-            throw new NotFoundHttpException('Não existe o bilhete indicado');
-        }
-
-        // o bilhete tem de ser do user autenticado
-        $this->checkAccess('delete', $bilhete);
-
-        // as bagagens têm o bilhete_id, por isso têm de sair antes do bilhete
-        Bagagem::deleteAll(['bilhete_id' => $bilhete->id]);
-
-        $bilhete->delete();
-        return $bilhete;
-    }
 
     // DELETE .../api/bilhetes/eliminar?access-token=... (sem body)
     // apaga o histórico do passageiro: bilhetes cancelados, utilizados ou de voos que já partiram
@@ -313,6 +267,8 @@ class BilheteController extends ActiveController
         // ex: { "apagados": 3 }
         return ['apagados' => $apagados];
     }
+
+    // SÓ API ----------------------------------------
 
     // aplicado apenas no contexto do projeto da uc de sis
     // esta action não é usada: seria o detalhe de um bilhete, mas a app já recebe tudo no bilhetes/meus, não sendo necessária a sua aplicação
@@ -361,6 +317,53 @@ class BilheteController extends ActiveController
         $bilheteClassPersonalizada->bagagens = $bagagens;
 
         return $bilheteClassPersonalizada;
+    }
+
+    // GET .../api/bilhetes/{id}/bagagens?access-token=...
+    // master/detail: devolve as bagagens de um bilhete
+    // apenas para o projeto da uc de sis: na app as bagagens já vêm dentro do bilhetes/meus
+    public function actionBagagens($id)
+    {
+        $bilhetemodel = new $this->modelClass();
+        $bilheteEncontrado = $bilhetemodel::findOne($id);
+        if (!$bilheteEncontrado) {
+            throw new \yii\web\NotFoundHttpException('Bilhete não existe');
+        }
+        // o bilhete tem de ser do user autenticado
+        $this->checkAccess('bagagens', $bilheteEncontrado);
+
+        $bagagens = [];
+        foreach ($bilheteEncontrado->bagagems as $bagagem) {
+            $bagagens[] = [
+                'id' => $bagagem->id,
+                'tipo' => $bagagem->tipoBagagem->nome,
+                'peso' => $bagagem->peso,
+                'preco' => $bagagem->preco,
+            ];
+        }
+        return $bagagens;
+    }
+
+    // DELETE .../api/bilhetes/{id}?access-token=...
+    // substitui o delete automático (tirado no actions()): apaga primeiro as bagagens e depois o bilhete
+    // apenas para o projeto da uc de sis: na app o bilhete é cancelado, não apagado
+    public function actionDelete($id)
+    {
+        $bilheteModel = $this->modelClass;
+        $bilhete = $bilheteModel::findOne($id);
+
+        if ($bilhete == null) {
+            throw new NotFoundHttpException('Não existe o bilhete indicado');
+        }
+
+        // o bilhete tem de ser do user autenticado
+        $this->checkAccess('delete', $bilhete);
+
+        // as bagagens têm o bilhete_id, por isso têm de sair antes do bilhete
+        Bagagem::deleteAll(['bilhete_id' => $bilhete->id]);
+
+        $bilhete->delete();
+        return $bilhete;
     }
 
 }
