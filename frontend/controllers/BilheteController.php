@@ -28,6 +28,17 @@ class BilheteController extends Controller
         return array_merge(
             parent::behaviors(),
             [
+                // só utilizadores com sessão iniciada, os visitantes vão para o login
+                'access' => [
+                    'class' => \yii\filters\AccessControl::class,
+                    'rules' => [
+                        [
+                            'actions' => ['index', 'view', 'create', 'delete', 'cancelar'],
+                            'allow' => true,
+                            'roles' => ['@'], // apenas com sessão iniciada
+                        ],
+                    ],
+                ],
                 'verbs' => [
                     'class' => VerbFilter::className(),
                     'actions' => [
@@ -264,10 +275,13 @@ class BilheteController extends Controller
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
-        // o estado é definido aqui, updateAttributes serve só para guardar a coluna
-        $model->cancelar();
+        // o estado é definido aqui no metodo cancelar() do model
+        if ($model->cancelar()) {
+            Yii::$app->session->setFlash('success', 'Bilhete cancelado.');
+        } else {
+            Yii::$app->session->setFlash('error', 'Não foi possível cancelar o bilhete.');
+        }
 
-        Yii::$app->session->setFlash('success', 'Bilhete cancelado.');
         return $this->redirect(['view', 'id' => $model->id]);
     }
 
