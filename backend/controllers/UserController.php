@@ -110,7 +110,12 @@ class UserController extends Controller
 
         $model = $this->findModel($id);
 
-        if ($this->request->isPost && $model->load($this->request->post()) && $model->save()) {
+        // o admin não pode desativar a própria conta
+        if ($this->request->isPost && $model->load($this->request->post()) && $model->id == Yii::$app->user->id) {
+            $model->status = User::STATUS_ACTIVE;
+        }
+
+        if ($this->request->isPost && $model->save()) {
 
             // atualizar o cargo (vem da dropdown "role" do _form)
             if($model->id != Yii::$app->user->id){
