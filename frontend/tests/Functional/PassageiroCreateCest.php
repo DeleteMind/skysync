@@ -12,11 +12,11 @@ final class PassageiroCreateCest
 {
     public function criarPassageiroComSucesso(FunctionalTester $I): void
     {
-        // 1. Aceder à página de criação (registo de conta)
+        // Aceder à página de criação
         $I->amOnRoute('site/signup');
         $I->see('Criar conta', 'h1');
 
-        // 2. Preencher os campos do formulário (atributo name="SignupForm[...]")
+        // Preencher os campos do formulário (atributo name="SignupForm[...]")
         // dados do passageiro
         $I->fillField('SignupForm[nome]', 'Teste Passageiro');
         $I->selectOption('SignupForm[tipo_documento]', 'passaporte');
@@ -28,13 +28,13 @@ final class PassageiroCreateCest
         $I->fillField('SignupForm[email]', 'passageiro_teste@skysync.pt');
         $I->fillField('SignupForm[password]', '12345678');
 
-        // 3. Submeter o formulário
+        // Submeter o formulário
         $I->click('signup-button');
 
-        // 4. Confirmar o resultado: não apareceu o erro de registo
+        // Confirmar o resultado: não apareceu o erro de registo
         $I->dontSee('Não foi possível criar a conta');
 
-        // 5. Aferir o estado final persistido na camada de dados (BD de testes)
+        // Aferir o estado final persistido na camada de dados (BD de testes)
         // o user foi criado
         $I->seeRecord(User::class, [
             'username' => 'passageiro_teste',
