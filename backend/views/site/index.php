@@ -82,7 +82,7 @@ $this->params['breadcrumbs'] = [['label' => $this->title]];
             <?= Html::beginForm(['index'], 'get', ['class' => 'd-flex justify-content-between align-items-end']) ?>
             <div>
                 <label for="data" class="form-label mb-1">Data de partida</label>
-                <input type="date" id="data" name="data" value="<?= $data ?>" class="form-control">
+                <input type="date" id="data" name="data" value="<?= Html::encode($data) ?>" class="form-control">
             </div>
 
             <!--Para fazer uma dropdownList a assinatura é:
@@ -136,8 +136,8 @@ $this->params['breadcrumbs'] = [['label' => $this->title]];
         <?php foreach ($voos as $voo): ?>
             <tr>
                 <td><?= $voo->numero ?></td>
-                <td><?= $voo->aeroportoDestino->nome ?></td>
                 <td><?= $voo->aeroportoOrigem->nome ?></td>
+                <td><?= $voo->aeroportoDestino->nome ?></td>
                 <td><?= $voo->hora_partida ?></td>
                 <td><?= $voo->hora_chegada ?></td>
                 <td><?= $voo->estado ?></td>

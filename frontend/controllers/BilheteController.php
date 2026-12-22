@@ -265,8 +265,7 @@ class BilheteController extends Controller
         }
 
         // o estado é definido aqui, updateAttributes serve só para guardar a coluna
-        $model->estado = Bilhete::ESTADO_CANCELADO;
-        $model->updateAttributes(['estado']);
+        $model->cancelar();
 
         Yii::$app->session->setFlash('success', 'Bilhete cancelado.');
         return $this->redirect(['view', 'id' => $model->id]);

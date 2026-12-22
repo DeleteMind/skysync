@@ -492,16 +492,14 @@ class Voo extends \yii\db\ActiveRecord
         $client_id = "phpMQTT-publisher-" . uniqid(); // define o unique id para evitar dois publishers com o mesmo id
 
         $mqtt = new phpMQTT($server, $port, $client_id);
-        if ($mqtt->connect(true, NULL, $username, $password)) {
-            $mqtt->publish($canal, $msg, 0);
-            //Deveria de ser QoS = 1: garantia de envio, no entanto pode chegar duplicado
-            $mqtt->close();
-        } else {
-            //se o broker não estiver ligado, regista o erro em vez de rebentar
-            file_put_contents("debug.output", "Time out!");
+
+        try {
+            if ($mqtt->connect(true, null, $username, $password)) {
+                $mqtt->publish($canal, $msg, 0);
+                $mqtt->close();
+            }
+        } catch (\Throwable $e) {
+            Yii::error('Mosquitto indisponível: ' . $e->getMessage());
         }
-
     }
-
-
 }

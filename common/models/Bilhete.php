@@ -233,4 +233,12 @@ class Bilhete extends \yii\db\ActiveRecord
 
         $this->save(); //Atualiza também na base de dados
     }
+
+    public function cancelar()
+    {
+        $this->estado = self::ESTADO_CANCELADO;
+        $this->check_in = self::CHECKIN_NAO;
+        $this->data_check_in = null;
+        return $this->save();
+    }
 }

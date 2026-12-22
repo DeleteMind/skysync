@@ -196,8 +196,7 @@ class UserController extends Controller
             $futuro = strtotime($bilhete->voo->hora_partida_prevista) > time();
 
             if ($ativo && $futuro) {
-                $bilhete->estado = $bilhete::ESTADO_CANCELADO;
-                $bilhete->save();
+                $bilhete->cancelar();
                 $cancelados++;
             }
         }
