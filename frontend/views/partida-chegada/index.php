@@ -75,25 +75,6 @@ $cabecalho = fn($local) => '<div class="board-row board-head"><div>Hora</div><di
         ]) ?>
     </div>
 
-    <?php if (Yii::$app->user->isGuest): ?>
-        <div class="alert" style="margin-top: 20px">
-            <i data-lucide="info"></i>
-            <div>
-                Para receber alertas sobre o seu voo,
-                <?= Html::a('crie uma conta', ['/site/signup'], ['style' => 'font-weight: 600; text-decoration: underline']) ?>.
-            </div>
-        </div>
-    <?php endif ?>
 
 </div>
 
-<?php $this->registerJs(<<<'JS'
-// Relógio do painel
-function relogio() {
-  const agora = new Date();
-  document.getElementById("clock").textContent = agora.toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
-  document.getElementById("today").textContent = agora.toLocaleDateString("pt-PT", { weekday: "long", day: "numeric", month: "long" });
-}
-relogio();
-setInterval(relogio, 30000);
-JS); ?>
