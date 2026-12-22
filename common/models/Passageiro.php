@@ -180,13 +180,15 @@ class Passageiro extends \yii\db\ActiveRecord
         $password = ''; // set your password
         $client_id = 'phpMQTT-publisher' . uniqid(); // unique! id unico em cada publicacao
         $mqtt = new \Bluerhinos\phpMQTT($server, $port, $client_id);
+
         // código para conectar
-        if ($mqtt->connect(true, null, $username, $password)) {
-            // Aqui é feita a publicação
-            $mqtt->publish($canal, $msg, 0);
-            $mqtt->close();
-        } else {
-            file_put_contents('debug.output', 'Time out!');
+        try {
+            if ($mqtt->connect(true, null, $username, $password)) {
+                $mqtt->publish($canal, $msg, 0);
+                $mqtt->close();
+            }
+        } catch (\Throwable $e) {
+            Yii::error('Mosquitto indisponível: ' . $e->getMessage());
         }
     }
 }
