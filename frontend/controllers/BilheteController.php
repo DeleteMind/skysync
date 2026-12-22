@@ -28,6 +28,17 @@ class BilheteController extends Controller
         return array_merge(
             parent::behaviors(),
             [
+                // só utilizadores com sessão iniciada, os visitantes vão para o login
+                'access' => [
+                    'class' => \yii\filters\AccessControl::class,
+                    'rules' => [
+                        [
+                            'actions' => ['index', 'view', 'create', 'delete', 'cancelar'],
+                            'allow' => true,
+                            'roles' => ['@'], // apenas com sessão iniciada
+                        ],
+                    ],
+                ],
                 'verbs' => [
                     'class' => VerbFilter::className(),
                     'actions' => [
