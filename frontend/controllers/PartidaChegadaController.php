@@ -23,7 +23,7 @@ class PartidaChegadaController extends Controller
                     'class' => \yii\filters\AccessControl::class,
                     'rules' => [
                         [
-                            'actions' => ['index', 'view'], //actions fora ficam bloqueadas
+                            'actions' => ['index'], //actions fora ficam bloqueadas
                             'allow' => true,
                             'roles' => ['?', '@'], // visitantes e utilizadores com sessão
                         ],
