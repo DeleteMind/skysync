@@ -264,10 +264,13 @@ class BilheteController extends Controller
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
-        // o estado é definido aqui, updateAttributes serve só para guardar a coluna
-        $model->cancelar();
+        // o estado é definido aqui no metodo cancelar() do model
+        if ($model->cancelar()) {
+            Yii::$app->session->setFlash('success', 'Bilhete cancelado.');
+        } else {
+            Yii::$app->session->setFlash('error', 'Não foi possível cancelar o bilhete.');
+        }
 
-        Yii::$app->session->setFlash('success', 'Bilhete cancelado.');
         return $this->redirect(['view', 'id' => $model->id]);
     }
 
