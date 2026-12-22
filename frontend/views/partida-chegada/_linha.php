@@ -19,10 +19,10 @@ if ($tipo == 'partida') {
     $aeroporto = $model->aeroportoOrigem;    // nas chegadas mostra-se a origem
 }
 
-// Se a hora real for diferente da prevista, a prevista aparece riscada
+// Se houve atraso, a hora original aparece riscada e a prevista (nova) ao lado
 $hora = date('H:i', strtotime($prevista));
 if ($real && date('H:i', strtotime($real)) != $hora) {
-    $hora = '<s>' . $hora . '</s>' . date('H:i', strtotime($real));
+    $hora = '<s>' . date('H:i', strtotime($real)) . '</s>' . $hora;
 }
 
 $badge = $estados[$model->estado] ?? ['', $model->estado];

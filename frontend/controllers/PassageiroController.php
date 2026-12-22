@@ -52,39 +52,43 @@ class PassageiroController extends Controller
      * @param int $id ID
      * @return string|\yii\web\Response
      * @throws NotFoundHttpException if the model cannot be found
-     */
-    public function actionUpdate($id) //este id é o id do user autenticado ou seja da tabela user
-    {
-        if (!Yii::$app->user->can('editarDadosPassageiro')) {
-            throw new ForbiddenHttpException('Não tem acesso.');
-        }
-        $user = User::findOne($id);
+     */public function actionUpdate($id) //este id é o id do user autenticado ou seja da tabela user
+{
+    if (!Yii::$app->user->can('editarDadosPassageiro')) {
+        throw new ForbiddenHttpException('Não tem acesso.');
+    }
+    $user = User::findOne($id);
 
-        //Acrescentado para não dar erro do Yii ao user
-        // User inexistente ou sem passageiro
-        if ($user == null || $user->passageiro == null) {
-            throw new ForbiddenHttpException('Não tem permissão!');
-        }
+    //Acrescentado para não dar erro do Yii ao user
+    // User inexistente ou sem passageiro
+    if ($user == null || $user->passageiro == null) {
+        throw new ForbiddenHttpException('Não tem permissão!');
+    }
 
-        // a linha de baixo usa a relação com o user para saber
-        // qual o id da tabela passageiro a partir do parametro id da função actionView
-        $idPassageiro = $user->passageiro->id;
+    // a linha de baixo usa a relação com o user para saber
+    // qual o id da tabela passageiro a partir do parametro id da função actionView
+    $idPassageiro = $user->passageiro->id;
 
-        // Proteção para garantir que o passageiro veja e altere apenas o seu perfil
-        if (Yii::$app->user->id == $user->passageiro->user_id) {
-            $model = $this->findModel($idPassageiro);
+    // Proteção para garantir que o passageiro veja e altere apenas o seu perfil
+    if (Yii::$app->user->id == $user->passageiro->user_id) {
+        $model = $this->findModel($idPassageiro);
 
-            if ($this->request->isPost && $model->load($this->request->post()) && $model->save()) {
+        if ($this->request->isPost && $model->load($this->request->post())) {
+            // o dono é sempre o user autenticado, nunca o que vem do formulário
+            $model->user_id = Yii::$app->user->id;
+
+            if ($model->save()) {
                 return $this->redirect(['update', 'id' => $model->user_id]);
             }
-
-            return $this->render('update', [
-                'model' => $model,
-            ]);
-        } else {
-            throw new ForbiddenHttpException();
         }
+
+        return $this->render('update', [
+            'model' => $model,
+        ]);
+    } else {
+        throw new ForbiddenHttpException();
     }
+}
 
 // Eliminar a MINHA conta e terminar a sessão
     public function actionDelete()

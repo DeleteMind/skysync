@@ -33,8 +33,8 @@ class TipoBagagem extends \yii\db\ActiveRecord
     {
         return [
             [['nome', 'peso_maximo', 'preco'], 'required'],
-            [['peso_maximo', 'preco'], 'number', 'min' => 0.1],
-            [['preco'], 'number', 'min' => 0],
+            [['peso_maximo'], 'number', 'min' => 0.1, 'max' => 999.99],
+            [['preco'], 'number', 'min' => 0, 'max' => 999999.99],
             [['nome'], 'string', 'max' => 30],
             [['nome'], 'unique'],
         ];

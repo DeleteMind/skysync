@@ -399,9 +399,9 @@ class Voo extends \yii\db\ActiveRecord
             ->scalar();                                      // devolve só o primeiro valor, ou seja, o mais recente
 
 
-        // tira os dígitos do fim e soma 1, se ainda não houver nenhum começa no 1000
-        if ($ultimoNumero && preg_match('/(\d+)$/', $ultimoNumero, $matches)) {
-            $proximoNumero = (int) $matches[1] + 1;
+        // tira o código da companhia do início e soma 1, se ainda não houver nenhum começa no 1000
+        if ($ultimoNumero) {
+            $proximoNumero = (int) substr($ultimoNumero, strlen($prefixo)) + 1;
         } else {
             $proximoNumero = 1000;
         }

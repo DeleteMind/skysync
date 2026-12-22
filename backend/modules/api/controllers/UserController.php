@@ -57,7 +57,7 @@ class UserController extends Controller
 
         // o user tem de existir e a password tem de bater certo com a hash guardada
         $user = User::findByUsername($username);
-        if ($user && $user->validatePassword($password)) {
+        if ($user && $password !== '' && $user->validatePassword($password)) {
             // devolve o token (auth_key) que a app guarda e envia nos outros pedidos
             return [
                 'success' => true,
@@ -170,7 +170,10 @@ class UserController extends Controller
             // o email fica na tabela user, não no passageiro
             if ($email) {
                 $this->user->email = $email;
-                $this->user->save();
+                if (!$this->user->save()) {
+                    \Yii::$app->response->statusCode = 422;
+                    return $this->user->getErrors();
+                }
             }
         }
 
