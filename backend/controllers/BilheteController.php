@@ -120,6 +120,11 @@ class BilheteController extends Controller
 
         if ($this->request->isPost && $model->load($this->request->post())) {
 
+            // bilhete cancelado não pode ficar com check-in
+            if ($model->estado == Bilhete::ESTADO_CANCELADO) {
+                $model->check_in = Bilhete::CHECKIN_NAO;
+            }
+
             if ($model->check_in == 1) {
                 // Fez check-in: grava a data de agora, se ainda não tiver
                 if (!$model->data_check_in) {

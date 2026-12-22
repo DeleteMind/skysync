@@ -230,8 +230,7 @@ class BilheteController extends ActiveController
         }
 
         // o bilhete não é apagado, só muda de estado (fica no histórico)
-        $bilheteEncontrado->estado = $bilhetemodel::ESTADO_CANCELADO;
-        $bilheteEncontrado->save();
+        $bilheteEncontrado->cancelar();
         return $bilheteEncontrado;
     }
 
