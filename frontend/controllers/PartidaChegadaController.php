@@ -66,6 +66,7 @@ class PartidaChegadaController extends Controller
         //Estado => classe CSS + texto do badge
         $estados = [
             Voo::ESTADO_AGENDADO => ['info', 'Agendado'],
+            Voo::ESTADO_EMBARQUE => ['info live', 'Embarque'],
             Voo::ESTADO_PARTIU => ['ok live', 'Partiu'],
             Voo::ESTADO_ATERROU => ['', 'Aterrou'],
             Voo::ESTADO_ATRASADO => ['warn', 'Atrasado'],
