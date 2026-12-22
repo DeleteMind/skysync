@@ -311,6 +311,8 @@ class Voo extends \yii\db\ActiveRecord
             $badge = ['warn', 'Atrasado'];
         } elseif ($this->estado == self::ESTADO_CANCELADO) {
             $badge = ['danger', 'Cancelado'];
+        } elseif ($this->estado == self::ESTADO_EMBARQUE) {
+            $badge = ['info live', 'Embarque'];
         } else {
             $badge = ['info', 'Agendado'];
         }
@@ -323,6 +325,7 @@ class Voo extends \yii\db\ActiveRecord
     {
         return [
             self::ESTADO_AGENDADO  => ['info', 'Agendado'],
+            self::ESTADO_EMBARQUE  => ['info live', 'Embarque'],
             self::ESTADO_PARTIU    => ['ok', 'Partiu'],
             self::ESTADO_ATERROU   => ['', 'Aterrou'],
             self::ESTADO_ATRASADO  => ['warn', 'Atrasado'],
