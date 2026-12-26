@@ -3,7 +3,6 @@
 namespace backend\modules\api\controllers;
 
 use backend\modules\api\components\CustomAuth;
-use common\models\Bilhete;
 use yii\rest\ActiveController;
 use common\models\Passageiro;
 use common\models\Voo;
@@ -12,6 +11,7 @@ use common\models\TipoBagagem;
 use yii\web\NotFoundHttpException;
 
 // todas as actions deste controller precisam de token (?access-token=...)
+// pois o passageiro apenas pode ver os seus próprios bilhetes
 
 class BilheteController extends ActiveController
 {
@@ -45,8 +45,17 @@ class BilheteController extends ActiveController
         throw new \yii\web\ForbiddenHttpException('No authentication');
     }
 
-    // das actions automáticas só fica a view, que é apenas usada para o projeto da uc de sis
-    // GET .../api/bilhetes/{id}?access-token=... detalhes de um bilhete
+    // Retira as actions automáticas do ActiveController, porque são substituídas por actions próprias:
+    // index, create e update por actions com nomes mais claros, e o delete por um actionDelete() nosso
+    // Sem o unset, as automáticas continuavam acessíveis e o nosso actionDelete() era ignorado
+    // A view não é retirada: continua a ser usada a automática, apenas para o projeto da UC de SIS
+    //
+    // Correspondência com o CRUD:
+    // CREATE: actionComprar()
+    // INDEX: actionMeus()
+    // VIEW: view automática
+    // UPDATE: actionCheckin() e actionCancelar()
+    // DELETE: actionDelete()
 
     public function actions()
     {
@@ -71,6 +80,10 @@ class BilheteController extends ActiveController
     public function actionMeus()
     {
         $passageiro = Passageiro::findOne(['user_id' => $this->user->id]);
+
+        if (!$passageiro) {
+            throw new \yii\web\ForbiddenHttpException('Este utilizador não é um passageiro');
+        }
 
         $resultado = [];
         foreach ($passageiro->bilhetes as $bilhete) {
@@ -129,6 +142,9 @@ class BilheteController extends ActiveController
 
         // vai buscar o tipo de bagagem com o id que a app enviou
         $tipo = TipoBagagem::findOne(\Yii::$app->request->post('tipo_bagagem_id'));
+        if (!$tipo) {
+            throw new \yii\web\NotFoundHttpException('Tipo de bagagem não existe');
+        }
 
         // passageiro ligado ao user autenticado; se o user não for passageiro dá erro 403
         $passageiro = Passageiro::findOne(['user_id' => $this->user->id]);
@@ -192,6 +208,12 @@ class BilheteController extends ActiveController
         if ($bilheteEncontrado->estado != $bilhetemodel::ESTADO_PAGO) {
             throw new \yii\web\ForbiddenHttpException('Este bilhete não permite check-in');
         }
+
+        //Verifica se o checkIn já foi feito
+        if ($bilheteEncontrado->check_in) {
+            throw new \yii\web\ForbiddenHttpException('O check-in já foi feito');
+        }
+
         // o check-in só abre 48h antes da partida e fecha 1h antes (3600 = segundos de 1 hora)
         $partida = strtotime($bilheteEncontrado->voo->hora_partida_prevista);
         if (time() < $partida - 48 * 3600 || time() > $partida - 3600) {
@@ -242,6 +264,10 @@ class BilheteController extends ActiveController
     // apenas para o projeto da uc de sis: a app android ainda não tem o botão "apagar histórico"
     public function actionEliminar()
     {
+        if (!$this->user->passageiro) {
+            throw new \yii\web\ForbiddenHttpException('Este utilizador não é um passageiro');
+        }
+
         // vai buscar todos os bilhetes do passageiro do user autenticado
         // não precisa do checkAccess(): só procura bilhetes deste passageiro
         $modelBilhete = $this->modelClass;
@@ -279,6 +305,10 @@ class BilheteController extends ActiveController
         $modelBilhete = $this->modelClass;
         $passageiro = Passageiro::findOne(['user_id' => $this->user->id]);
         $bilhete = $modelBilhete::findOne($id);
+
+        if (!$passageiro) {
+            throw new \yii\web\ForbiddenHttpException('Este utilizador não é um passageiro');
+        }
 
         // o bilhete tem de existir e ser deste passageiro
         if ($bilhete == null || $bilhete->passageiro_id != $passageiro->id) {

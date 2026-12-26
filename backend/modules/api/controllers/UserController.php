@@ -7,6 +7,7 @@ use yii\rest\Controller;
 use common\models\User;
 use common\models\Passageiro;
 
+// Contém o CRUD completo
 // controller das contas: login, registo, perfil, apagar conta e logout
 // estende o Controller (e não o ActiveController), por isso não tem actions automáticas
 class UserController extends Controller
@@ -143,6 +144,10 @@ class UserController extends Controller
         // passageiro ligado ao user autenticado
         $passageiro = Passageiro::findOne(['user_id' => $this->user->id]);
 
+        if (!$passageiro) {
+            throw new \yii\web\ForbiddenHttpException('Este utilizador não é um passageiro');
+        }
+
         $request = \Yii::$app->request;
 
         // só altera os dados se o pedido for PUT; no GET passa logo para o return
@@ -191,6 +196,10 @@ class UserController extends Controller
     public function actionApagar()
     {
         $passageiro = Passageiro::findOne(['user_id' => $this->user->id]);
+
+        if (!$passageiro) {
+            throw new \yii\web\ForbiddenHttpException('Este utilizador não é um passageiro');
+        }
 
         // cancela os bilhetes ativos (reservados ou pagos) de voos que ainda não partiram
         $cancelados = 0;
