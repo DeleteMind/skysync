@@ -22,7 +22,7 @@ class TipoBagagemController extends ActiveController
         // vai buscar as actions que o ActiveController cria sozinho
         $actions = parent::actions();
 
-        // tira as de criar, alterar e apagar, assim ninguém mexe nos tipos pela api
+        // tira as de criar, alterar e apagar, assim ninguém manipula nos tipos através da api
         unset($actions['create'], $actions['update'], $actions['delete']);
 
         return $actions;

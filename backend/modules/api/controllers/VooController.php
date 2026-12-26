@@ -16,7 +16,7 @@ class VooController extends ActiveController
     public function actions()
     {
         $actions = parent::actions();
-        // tira as de criar, alterar e apagar, assim ninguém mexe nos voos pela api
+        // Retira as actions de criar, alterar e apagar
         unset($actions['create'], $actions['update'], $actions['delete']);
         return $actions;
     }

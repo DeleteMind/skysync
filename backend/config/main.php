@@ -121,6 +121,7 @@ return [
                     'controller' => 'api/bagagem',
                     'pluralize' => true,
                     'extraPatterns' => [
+                        'GET todas-bagagens' => 'todas-bagagens', // bagagems/todas-bagagens
                         'GET {id}' => 'detalhe',       // GET    bagagems/5
                         'POST' => 'adicionar',          // POST   bagagems
                         'PUT {id}' => 'alterar',        // PUT    bagagems/5

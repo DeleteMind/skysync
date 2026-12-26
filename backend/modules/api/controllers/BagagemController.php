@@ -5,21 +5,22 @@ namespace backend\modules\api\controllers;
 use backend\modules\api\components\CustomAuth;
 use common\models\Bilhete;
 use common\models\TipoBagagem;
+use http\Message;
 use yii\rest\ActiveController;
 
 
 // Este controller foi implementado apenas para cumprir os requisitos do Projeto da UC de SIS
-// Lógica de negócio: um passageiro consegue apenas ver as bagagens dos seus bilhetes, implementada no checkAcess
+// Lógica de negócio: um passageiro consegue apenas ver as bagagens dos seus bilhetes, implementada no checkAccess
 
 // Nenhuma action deste controller é usada na app Android, no entanto . . .
-// As malas são criadas no bilhetes/comprar e chegam à app dentro do bilhetes/meus
+// As malas são criadas no bilhetes/comprar e chegam à app dentro do bilhetes/meus que está no BilheteController
 
 class BagagemController extends ActiveController
 {
 
     public $modelClass = 'common\models\Bagagem';
 
-    // Fica com o user autenticado, é preenchido no validarToken()
+    // Fica com o user autenticado, é preenchido no authCustom()
     public $userAutenticado = null;
 
 
@@ -48,13 +49,14 @@ class BagagemController extends ActiveController
         throw new \yii\web\ForbiddenHttpException('No authentication');
     }
 
-    // Das actions automáticas só fica a view
-    // GET .../api/bagagems/{id}?access-token=... detalhes de uma bagagem
+
+    // Retira as actions automáticas do ActiveController, porque são substituídas por actions próprias com nomes mais claros
+    // Sem o unset, as automáticas continuavam acessíveis, além das nossas
 
     public function actions()
     {
         $actions = parent::actions();
-        unset($actions['index'], $actions['create'], $actions['update'], $actions['delete']);
+        unset($actions['index'], $actions['create'], $actions['update'], $actions['delete'], $actions['view']);
         return $actions;
     }
 
@@ -67,9 +69,50 @@ class BagagemController extends ActiveController
         }
     }
 
+    // GET .../api/bagagems/todas-bagagens?access-token=...
+    // devolve os dados de uma bagagem (o $id é o id da bagagem)
+    // Corresponde ao index
+
+    public function actionTodasBagagens()
+    {
+        $modeloBagagem = new $this->modelClass();
+        $passageiro = $this->userAutenticado->passageiro;
+        if (!$passageiro) {
+            throw new \yii\web\ForbiddenHttpException('Apenas passageiros têm bagagens');
+        }
+
+        $bilhetes = Bilhete::find()->where(['passageiro_id' => $passageiro->id])->all();
+        $bagagens = [];
+
+        if(empty($bilhetes))
+        {
+            //Mensagem personalizada caso não tenha bagagens (Se não tem bilhetes também não tem bagagens)
+            return ['message' => 'Ainda não tem bilhetes para voos logo não tem bagagens'];
+        }
+
+        foreach ($bilhetes as $bilhete)
+        {
+            $bagagensBilhete = $modeloBagagem::find()->where(['bilhete_id' => $bilhete->id])->all();
+
+            foreach($bagagensBilhete as $bagagem)
+            {
+                $bagagens[] = [
+                    'id' => $bagagem->id,
+                    'bilhete' => $bilhete->numero,
+                    'tipo_bagagem' => $bagagem->tipoBagagem->nome,
+                    'peso' => $bagagem->peso,
+                    'preco' => $bagagem->preco,
+                ];
+            }
+        }
+
+        return $bagagens;
+    }
+
 
     // GET .../api/bagagems/{id}/detalhe?access-token=...
     // devolve os dados de uma bagagem (o $id é o id da bagagem)
+    // Corresponde à view
 
     public function actionDetalhe($id)
     {
@@ -93,6 +136,7 @@ class BagagemController extends ActiveController
 
     // POST .../api/bagagems/adicionar?access-token=...
     // body: { "bilhete_id": 3, "tipo_bagagem_id": 2 }
+    // corresponde ao CREATE
 
     public function actionAdicionar()
     {
@@ -101,8 +145,14 @@ class BagagemController extends ActiveController
 
         $tipoBagagem = TipoBagagem::findOne(\Yii::$app->request->post('tipo_bagagem_id'));
 
+        //Valida se tem bilhete
         if (!$bilhete) {
             throw new \yii\web\NotFoundHttpException("Bilhete não existe");
+        }
+
+        //Valida o tipo
+        if (!$tipoBagagem) {
+            throw new \yii\web\NotFoundHttpException('Tipo de bagagem não existe');
         }
 
         // o bilhete tem de ser do user autenticado
@@ -140,6 +190,7 @@ class BagagemController extends ActiveController
 
 
     // DELETE .../api/bagagems/{id}?access-token=...
+    // corresponde ao DELETE
 
     public function actionApagar($id)
     {
@@ -147,7 +198,7 @@ class BagagemController extends ActiveController
 
         $bagagem = $modeloBagagem::findOne($id);
 
-        //Confirma se a bagagem indicada existe
+        // Confirma se a bagagem indicada existe
         if (!$bagagem) {
             throw new \yii\web\NotFoundHttpException("Bagagem não existe");
         }
@@ -164,18 +215,24 @@ class BagagemController extends ActiveController
             throw new \yii\web\ForbiddenHttpException("Já fez check-in, não pode retirar bagagens");
         }
 
-        // atualiza o preço total do bilhete
+        // apaga primeiro: se falhar, o preço do bilhete não é alterado
+        if (!$bagagem->delete()) {
+            throw new \yii\web\ServerErrorHttpException("Não foi possível apagar a bagagem");
+        }
+
+        // desconta o preço da bagagem apagada ao total do bilhete
         $bilhete->preco_total -= $bagagem->preco;
         $bilhete->save();
 
-        $bagagem->delete();
-
+        // 204: apagado com sucesso, sem body na resposta
+        \Yii::$app->response->statusCode = 204;
     }
 
 
 
     // PUT .../api/bagagems/{id}?access-token=...
     // body: { "tipo_bagagem_id": 3 }
+    // corresponde ao update
 
     public function actionAlterar($id)
     {
@@ -223,4 +280,5 @@ class BagagemController extends ActiveController
 
         return $bagagem;
     }
+
 }
